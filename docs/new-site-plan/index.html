@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The new GoTripzee website: what we have planned</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1f2937;--muted:#5b6472;--line:#e5e7eb;--accent:#0f766e;--bg:#fff;--soft:#f6f8fa}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:17px}
+main{max-width:880px;margin:0 auto;padding:48px 24px 96px}
+h1{font-size:2.2rem;line-height:1.2;margin:0 0 8px}
+h1+p{color:var(--muted);margin-top:0}
+h2{font-size:1.55rem;margin:64px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
+h3{font-size:1.2rem;margin:36px 0 8px}
+a{color:var(--accent)}
+ul,ol{padding-left:1.4em}li{margin:4px 0}
+figure{margin:24px 0 32px;text-align:center}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+figure.mobile img{max-width:380px}
+figure.diagram img{border:none;box-shadow:none;width:100%}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:8px}
+.toc{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:16px 24px;margin:32px 0}
+.toc ol{margin:8px 0 0}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:.95rem}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}
+footer{max-width:880px;margin:0 auto;padding:0 24px 48px;color:var(--muted);font-size:.85rem}
+@media (max-width:600px){body{font-size:16px}h1{font-size:1.7rem}main{padding:28px 16px 64px}}
+</style></head>
+<body><main>
+<h1 id="the-new-gotripzee-website-what-we-have-planned">The new GoTripzee website: what we have planned</h1>
+<p>Prepared December 2026</p><nav class="toc"><strong>Contents</strong><ol><li><a href="#summary">Summary</a></li><li><a href="#platform-and-how-it-fits-together">Platform and how it fits together</a></li><li><a href="#homepage-search-and-destinations">Homepage, search and destinations</a></li><li><a href="#product-pages">Product pages</a></li><li><a href="#booking-and-checkout">Booking and checkout</a></li><li><a href="#customer-account-quotes-and-after-booking">Customer account, quotes and after booking</a></li><li><a href="#sales-and-crm-from-lead-to-booking">Sales and CRM: from lead to booking</a></li><li><a href="#back-office-for-the-gotripzee-team">Back office for the GoTripzee team</a></li><li><a href="#ai-features-with-huf">AI features with Huf</a></li><li><a href="#fixes-to-todays-site-issues-seo-and-moving-from-drupal">Fixes to today’s site issues, SEO and moving from Drupal</a></li><li><a href="#timeline-open-questions-and-detailed-documents">Timeline, open questions and detailed documents</a></li></ol></nav>
+<h2 id="summary">Summary</h2>
+<p>We are rebuilding gotripzee.com as a new website and a new back office, replacing the current Drupal site. This document walks the GoTripzee team through what the new site will look like and what has been planned, section by section, with screenshots from the designs built so far.</p>
+<p><strong>What changes for customers</strong></p>
+<ul>
+<li>A faster, mobile-first site where every price is clear before paying: per person, per room or per vehicle, GST shown, and the advance and balance spelled out.</li>
+<li>Booking online for packages, rooms and cabs, with a hold on the room or seat while the customer pays, so two people can never book the last one.</li>
+<li>Rooms booked like on booking.com: pick the number of rooms and the guests in each room, see every room type at a property side by side, and mix room types.</li>
+<li>Packages with stay levels (Budget to Platinum), a side-by-side comparison, and room upgrades at each stop.</li>
+<li>A customer account with mobile OTP login, bookings, balance payment, vouchers and quotations in one place.</li>
+</ul>
+<p><strong>What changes for the GoTripzee team</strong></p>
+<ul>
+<li>One back office (ERPNext) for products, prices, availability, bookings, quotations, payments, invoices, GST and supplier costs.</li>
+<li>A Bookings workspace with list, calendar and availability board, and an Action Centre that lists every follow-up, payment issue, refund and approval waiting on someone.</li>
+<li>Profit per booking: what it sold for, what it cost, and the margin.</li>
+<li>A CRM pipeline from lead to enquiry to quotation to booking.</li>
+</ul>
+<p><strong>Platform in one line.</strong> Frappe/ERPNext v16 runs the business (products, pricing, bookings, accounts), and a Next.js storefront shows the website, talking to ERPNext through an API. Huf adds AI on top for search, trip suggestions and drafting messages.</p>
+<p><strong>About the screenshots.</strong> They come from the working design builds. Pictures are simple illustrations standing in for real photos, and names, prices and reviews are sample data. Real product photos and content are moved over from the current site.</p>
+<h2 id="platform-and-how-it-fits-together">Platform and how it fits together</h2>
+<figure class="diagram"><img src="images/platform-diagram.svg" alt="One ERPNext back office serves the website and the team (how the new platform fits together)"><figcaption>One ERPNext back office serves the website and the team (how the new platform fits together)</figcaption></figure>
+
+<p>The website and the back office share one system. Customers use the Next.js website; the team uses Frappe Desk. Both read and write the same records in ERPNext, so a booking made online appears in the back office straight away, and a price changed in the back office appears on the site straight away.</p>
+<ul>
+<li><strong>Two custom apps, standard ERPNext untouched.</strong> All travel logic sits in one GoTripzee app on ERPNext. ERPNext, India Compliance, Frappe CRM and Payments are installed as they come, which keeps upgrades simple.</li>
+<li><strong>One pricing engine.</strong> Listing cards, product pages, checkout, quotations, vouchers and invoices all get their numbers from the same calculation. This fixes today’s wrong room totals.</li>
+<li><strong>Website edited from Desk.</strong> Homepage sections, banners, menus, FAQs, blog posts and SEO fields are all edited in the back office. No developer is needed for content.</li>
+<li><strong>Ready for more front ends.</strong> Because the website only talks to the API, a mobile app or partner portal can reuse the same back office later.</li>
+<li><strong>Product names.</strong> “Stays” are called <strong>Rooms</strong> in the new build, matching today’s /room/ addresses. A Room product is one property and each room type sits under it.</li>
+</ul>
+<p>Details: <a target="_blank" rel="noopener" href="https://claude.ai/artifact/M9TAx59A5xsAyMH5mPz33f">Implementation plan and task list</a> and <a target="_blank" rel="noopener" href="https://claude.ai/artifact/1VUiYmvkQdt7Ytmvepo3Ly">DocType structure and Drupal mapping</a>.</p>
+<h2 id="homepage-search-and-destinations">Homepage, search and destinations</h2>
+<p>The homepage leads with search. A visitor picks Packages, Rooms or Cabs, enters where, when and who, and lands on results that already fit their group. Trust signals sit right under the search: licensed operator, “Pay 10% to book”, secure Razorpay payments and on-trip support. Below that come best-selling packages, Google reviews, trending destinations, handpicked stays, a seasonal offer and “Plan my trip”.</p>
+<figure><img src="images/w1-home.jpg" alt="Homepage on desktop: search for packages, rooms and cabs" loading="lazy"><figcaption>Homepage on desktop: search for packages, rooms and cabs</figcaption></figure>
+
+<p><em>Homepage on desktop: search first, then trust signals and best sellers. Every card shows a clear “from” price and what is included.</em></p>
+<figure class="mobile"><img src="images/w1-home-mobile.jpg" alt="Homepage on mobile" loading="lazy"><figcaption>Homepage on mobile</figcaption></figure>
+
+<p><em>The same homepage on a phone. Search is the first thing on screen, and WhatsApp and call buttons are always one tap away.</em></p>
+<p><strong>Search results.</strong> Each product type has its own results page with filters that match how people choose: budget per person or per room night, trip length, stay level, trip style. Rooms search asks for rooms and guests per room (for example “2 rooms, 3 adults, 1 child”) and shows one card per property with how many room types it has and how many people it sleeps.</p>
+<figure><img src="images/w1-stays.jpg" alt="Rooms listing with filters" loading="lazy"><figcaption>Rooms listing with filters</figcaption></figure>
+
+<p><em>Rooms search: one card per property, filtered by budget and stay level, with the rooms-and-guests choice kept from the search bar.</em></p>
+<p><strong>Destination and region pages.</strong> Every region (for example Kerala) and place (Wayanad, Munnar, Alleppey) gets its own page with best time to visit, ideal trip length, starting price, places to see and all the packages there. These pages are built for Google and replace today’s thin destination pages.</p>
+<figure><img src="images/w2-region.jpg" alt="Destination (region) page" loading="lazy"><figcaption>Destination (region) page</figcaption></figure>
+
+<p><em>Kerala region page: quick facts, places in Kerala, and every Kerala package filterable by place.</em></p>
+<h2 id="product-pages">Product pages</h2>
+<p>Every product page follows the same pattern: a photo and video gallery at the top, the key facts, tabs for the details, and a booking card on the right that stays in view while scrolling. The booking card always shows the total, GST, the advance to pay now and the balance.</p>
+<h3 id="packages">Packages</h3>
+<p>Long package pages are split into tabs: Overview, Itinerary, Stays and rooms, Inclusions, Gallery, Terms and policies, Reviews and FAQs. The customer picks a <strong>stay level</strong> (Budget, Standard, Premium, Platinum) or a signature experience (Dome Stay, Private Pool). Switching level changes the itinerary, inclusions and photos shown, because each level can have its own.</p>
+<figure><img src="images/su-package-tabs.jpg" alt="Package page with tabs: overview, itinerary, stays, terms" loading="lazy"><figcaption>Package page with tabs: overview, itinerary, stays, terms</figcaption></figure>
+
+<p><em>Package page with tabs, the stay-level summary, and the booking card with advance and balance.</em></p>
+<figure><img src="images/w2-compare.jpg" alt="Comparing package options side by side" loading="lazy"><figcaption>Comparing package options side by side</figcaption></figure>
+
+<p><em>“Compare stay levels” puts stay, meals, transport, extras and price side by side.</em></p>
+<p><strong>Room upgrades inside a package.</strong> For each stop, the team sets the room included in the package and which other room types at the same place the customer may upgrade to. The upgrade price is added to the total straight away, and the booking card lists it as its own line.</p>
+<figure><img src="images/w2-upgrade.jpg" alt="Upgrading the room type inside a package" loading="lazy"><figcaption>Upgrading the room type inside a package</figcaption></figure>
+
+<p><em>The customer upgraded the Wayanad nights to a Plantation View Cottage. The +₹2,800 shows as its own line before GST.</em></p>
+<h3 id="gallery-with-photos-and-videos">Gallery with photos and videos</h3>
+<p>Every product has one gallery of photos and YouTube or Instagram videos, grouped into tabs such as Rooms, Bedroom, Bathroom, Exterior, Property, Pool, Dining and Videos. Videos only load when someone presses play, so pages stay fast.</p>
+<figure><img src="images/su-gallery.jpg" alt="Tabbed gallery with photos and videos" loading="lazy"><figcaption>Tabbed gallery with photos and videos</figcaption></figure>
+
+<p><em>Room property gallery filtered to Bathroom photos.</em></p>
+<figure><img src="images/su-video.jpg" alt="Video in the gallery (YouTube or Instagram)" loading="lazy"><figcaption>Video in the gallery (YouTube or Instagram)</figcaption></figure>
+
+<p><em>Full-screen viewer playing a YouTube video from the Videos tab.</em></p>
+<h3 id="rooms-properties">Rooms (properties)</h3>
+<p>A property page lists every room type with bed type, how many people it sleeps, size and amenities. Under each room type are its <strong>price options</strong> (room only, breakfast, breakfast and dinner), each with its own cancellation terms. The page recommends the cheapest mix of rooms for the guests searched, and the customer can change it.</p>
+<figure><img src="images/w3-property.jpg" alt="Property page showing every room option together" loading="lazy"><figcaption>Property page showing every room option together</figcaption></figure>
+
+<p><em>Glamping property for 2 rooms and 4 adults: the recommended mix is preselected, and each price option has its own cancellation terms.</em></p>
+<h3 id="cabs">Cabs</h3>
+<p>Cabs are priced per vehicle, not per person. The customer says how many are travelling, and the site shows vehicles that fit, with seats, bags, km included and what is extra. For bigger groups it suggests the cheapest mix of vehicles.</p>
+<figure><img src="images/w5-cab.jpg" alt="Cab booking page" loading="lazy"><figcaption>Cab booking page</figcaption></figure>
+
+<p><em>7-seater MUV page: people and days, then a full fare breakdown with driver allowance and GST.</em></p>
+<figure><img src="images/su-cab-mix.jpg" alt="Choosing a mix of vehicles for a larger group" loading="lazy"><figcaption>Choosing a mix of vehicles for a larger group</figcaption></figure>
+
+<p><em>15 people: no single vehicle fits, so the site offers the cheapest ways to split the group.</em></p>
+<h3 id="events-and-weekend-trips">Events and weekend trips</h3>
+<p>Events and weekend trips run on fixed dates. Each date shows seats left and a status: Filling fast, Guaranteed (enough people booked for it to run) or Full. These pages are designed and built, and go live in <strong>Phase 2</strong>, after packages, rooms and cabs.</p>
+<figure><img src="images/w5-event.jpg" alt="Event page (Phase 2)" loading="lazy"><figcaption>Event page (Phase 2)</figcaption></figure>
+
+<p><em>Event page: one date with seats left, per-seat pricing and a 20% advance.</em></p>
+<h2 id="booking-and-checkout">Booking and checkout</h2>
+<p>Booking follows the same steps for every product type: choose, enter details, review and pay, get confirmed.</p>
+<p><strong>Rooms and guests per room.</strong> The rooms picker asks for the number of rooms (default 1) and the adults and children, with ages, in each room. Two travellers get one room by default, but can ask for two. If the rooms chosen don’t fit the guests, the site says so and offers the recommended mix.</p>
+<figure><img src="images/w3-rooms-edit.jpg" alt="Choosing rooms and guests per room" loading="lazy"><figcaption>Choosing rooms and guests per room</figcaption></figure>
+
+<p><em>Editing rooms and guests on a property page: Room 1 has 2 adults, Room 2 has 3 adults and 2 children with their ages.</em></p>
+<figure><img src="images/w3-fit.jpg" alt="Room fit check: suggests rooms for the number of guests" loading="lazy"><figcaption>Room fit check: suggests rooms for the number of guests</figcaption></figure>
+
+<p><em>When a room type is too small for a room’s guests, the booking card warns and offers “Use the recommended rooms”.</em></p>
+<p><strong>Holds that stop double booking.</strong> When checkout starts, the rooms, seats or vehicles are held for 15 minutes, with a countdown. Starting payment adds 10 more minutes. If the customer doesn’t pay, the hold is released within a minute and someone else can book. All these times can be changed by the team.</p>
+<p><strong>Step 1: your details.</strong> Customers can book as a guest with just name and mobile, or log in with an OTP. The summary on the right shows exactly what is being booked and the price breakdown.</p>
+<figure><img src="images/w4-details.jpg" alt="Checkout: traveller details" loading="lazy"><figcaption>Checkout: traveller details</figcaption></figure>
+
+<p><em>Checkout step 1 for a 2-room stay: lead traveller details, and a summary with advance and balance at check-in.</em></p>
+<p><strong>Step 2: review and pay.</strong> The customer chooses to pay the advance or the full amount, and pays by UPI, card or net banking through Razorpay. The cancellation terms are shown next to the Pay button.</p>
+<figure><img src="images/w4-pay.jpg" alt="Checkout: payment with deposit option" loading="lazy"><figcaption>Checkout: payment with deposit option</figcaption></figure>
+
+<p><em>Checkout step 2 for a package: pay 10% now or in full, then UPI, card or net banking.</em></p>
+<p><strong>Confirmed.</strong> The confirmation page shows the reference number, what happens next, and buttons to download the voucher or share it on WhatsApp. The same details go out by email and WhatsApp.</p>
+<figure><img src="images/w4-done.jpg" alt="Booking confirmed page" loading="lazy"><figcaption>Booking confirmed page</figcaption></figure>
+
+<p><em>Booking confirmed, with “What happens next”: WhatsApp call within an hour, balance reminder, and driver or property details a day before.</em></p>
+<figure><img src="images/w7-email.jpg" alt="Booking confirmation email" loading="lazy"><figcaption>Booking confirmation email</figcaption></figure>
+
+<p><em>Booking confirmation email on a phone.</em></p>
+<p><strong>Voucher and invoice.</strong> Vouchers, quotations and invoices are printed from ERPNext in GoTripzee’s design, with the itinerary, rooms, inclusions, payments and the terms.</p>
+<figure><img src="images/w7-voucher.jpg" alt="Booking voucher (PDF)" loading="lazy"><figcaption>Booking voucher (PDF)</figcaption></figure>
+
+<p><em>Booking confirmation voucher (A4 PDF). The terms and conditions follow on the next page.</em></p>
+<p><strong>Deposit.</strong> The designs use a 10% advance for packages and 20% for rooms, cabs and events. This can be set per product. The final percentages are still to be confirmed (see open questions).</p>
+<h2 id="customer-account-quotes-and-after-booking">Customer account, quotes and after booking</h2>
+<p><strong>Log in with mobile OTP.</strong> Customers sign in with their mobile number and a 6-digit code by SMS or WhatsApp. No password to remember.</p>
+<figure class="mobile"><img src="images/w4-login-mobile.jpg" alt="Sign in with mobile number on phone" loading="lazy"><figcaption>Sign in with mobile number on phone</figcaption></figure>
+
+<p><em>Mobile login: one field and a code.</em></p>
+<p><strong>My bookings.</strong> Upcoming and past bookings in one list, with status (Balance due, Confirmed, Completed). A booking with a balance shows a “Pay balance” button. Each booking opens to its details, price breakdown, payments, voucher download and a WhatsApp button for questions.</p>
+<figure><img src="images/w4-bookings.jpg" alt="My bookings" loading="lazy"><figcaption>My bookings</figcaption></figure>
+
+<p><em>My bookings: a balance-due package at the top with “Pay balance”.</em></p>
+<figure><img src="images/w4-booking-detail.jpg" alt="Booking details in the customer account" loading="lazy"><figcaption>Booking details in the customer account</figcaption></figure>
+
+<p><em>Booking detail with the balance due, price breakdown and voucher download.</em></p>
+<p><strong>Quotations the customer can pay online.</strong> For custom trips, the sales team sends a quote link instead of a PDF on WhatsApp. The quote page shows the trip, price breakdown, validity date and terms, with “Pay advance”, PDF and WhatsApp share buttons. Paying it turns the quote into a confirmed booking.</p>
+<figure><img src="images/w4-quote.jpg" alt="Quotation in the customer account" loading="lazy"><figcaption>Quotation in the customer account</figcaption></figure>
+
+<p><em>Quote page for a 6-day Kerala trip for 2 adults and 2 children, with an early-bird discount and 10% advance.</em></p>
+<figure><img src="images/w7-quote-pdf.jpg" alt="Quotation PDF" loading="lazy"><figcaption>Quotation PDF</figcaption></figure>
+
+<p><em>The same quotation as a branded A4 PDF.</em></p>
+<p><strong>After booking.</strong></p>
+<ul>
+<li><strong>Balance reminders</strong> go out by WhatsApp and email before the due date, each with a payment link.</li>
+<li><strong>Cancellation online:</strong> the customer sees the refund they’ll get under the cancellation policy before confirming. Refunds within policy go back through Razorpay automatically; larger ones wait for a manager’s approval.</li>
+<li><strong>Change requests</strong> (dates, travellers) go to the trip coordinator, and the booking keeps the same reference.</li>
+<li><strong>Driver and property details</strong> are sent automatically once assigned, and a review link is sent after the trip.</li>
+</ul>
+<h2 id="sales-and-crm-from-lead-to-booking">Sales and CRM: from lead to booking</h2>
+<p>Every enquiry lands in one CRM list, whether it came from the website, “Customise this trip”, WhatsApp, a call, an ad, a partner or an unfinished checkout. The sales team works it through four steps:</p>
+<ol>
+<li><strong>Lead:</strong> one per person, matched by mobile number so nobody is entered twice. New leads are assigned automatically, and an alert fires if a lead isn’t contacted within 30 minutes.</li>
+<li><strong>Enquiry:</strong> one per trip request, holding destinations, dates or month, nights, travellers and rooms, budget and trip style. A returning customer gets a new enquiry, not a new lead. Stages: New, Contacted, Requirements captured, Quote sent, Negotiation, Won or Lost (with a reason).</li>
+<li><strong>Quotation:</strong> created from the enquiry with its details filled in and priced by the same engine as the website. Discounts above a salesperson’s limit go to a manager for approval. Each revision is kept, and the customer’s link always shows the latest one.</li>
+<li><strong>Booking:</strong> when the customer accepts and pays, the sales order and booking are created, the enquiry is marked Won, and the trip is handed to a coordinator.</li>
+</ol>
+<figure><img src="images/w2-enquiry.jpg" alt="Enquiry form" loading="lazy"><figcaption>Enquiry form</figcaption></figure>
+
+<p><em>“Ask about this trip” on a package page: name, WhatsApp number and a note. It arrives in the CRM with the package, stay level and travellers already filled in.</em></p>
+<p><strong>Sales reports</strong> show how many leads become enquiries, quotes and bookings, by source, campaign, salesperson and destination, plus response times and lost reasons.</p>
+<p>Sales staff use the Frappe CRM screens (boards per stage, WhatsApp, call logs and email in one place). Quotations, orders and invoices stay in ERPNext. Whether trip fields are added inside the CRM’s own deal screen, or kept on a linked enquiry record, is one of the items waiting for confirmation.</p>
+<h2 id="back-office-for-the-gotripzee-team">Back office for the GoTripzee team</h2>
+<p>The team works in Frappe Desk. The screens below are wireframes: the final look follows Frappe’s own layout, and the names and numbers are sample data.</p>
+<h3 id="bookings-workspace">Bookings workspace</h3>
+<p>One place for every booking, whatever the product type. The home screen shows today’s check-ins, departures this week, holds about to expire and balances due, with charts of bookings and revenue by product type.</p>
+<figure><img src="images/ad-home.jpg" alt="Back office home for the team" loading="lazy"><figcaption>Back office home for the team</figcaption></figure>
+
+<p><em>Bookings home: today’s numbers, bookings by product type, arrivals today and holds expiring soon.</em></p>
+<p>Bookings can be seen as a <strong>list</strong> (filter by travel date, booking date, product type, product, destination, status, payment status, channel, supplier or coordinator) or as a <strong>calendar</strong> by travel dates, coloured by product type.</p>
+<figure><img src="images/ad-calendar.jpg" alt="Bookings calendar" loading="lazy"><figcaption>Bookings calendar</figcaption></figure>
+
+<p><em>Calendar view of December bookings.</em></p>
+<h3 id="availability-board">Availability board</h3>
+<p>A grid of every room type, departure and vehicle by date. Each cell shows how many are free, booked and held. Staff can click a cell to hold rooms for a phone customer, extend or release a hold, or block dates for maintenance.</p>
+<figure><img src="images/ad-availability.jpg" alt="Availability board with holds" loading="lazy"><figcaption>Availability board with holds</figcaption></figure>
+
+<p><em>Availability board: green is free, yellow is 1 or 2 left, red is full, an orange outline means a hold, and grey stripes are blocked dates.</em></p>
+<h3 id="profit-per-booking">Profit per booking</h3>
+<p>Each booking has its own record, linked to its sales order, with the coordinator running it, travellers, rooms, vehicles and driver details, customer notes, internal notes, and one cost line per supplier service. As supplier bills come in, the booking shows sale value, estimated cost, actual cost, profit and margin. The Booking Register lists all of this for any period and exports to Excel.</p>
+<figure><img src="images/ad-register.jpg" alt="Bookings register with profit per booking" loading="lazy"><figcaption>Bookings register with profit per booking</figcaption></figure>
+
+<p><em>Booking Register for December: total, paid, balance and cost per booking.</em></p>
+<h3 id="action-centre">Action Centre</h3>
+<p>Everything waiting on a person is listed in one place, created automatically and closed automatically when it’s done: confirm with the supplier, send the voucher, balance overdue, payment not matched in Razorpay, refund to approve, trip below its minimum group size, rates running out, lead not contacted, and more (31 action types). Each has an owner, a due time and quick buttons. Overdue items go up to a manager, and each person gets a 9 AM summary on WhatsApp.</p>
+<figure><img src="images/ad-action-home.jpg" alt="Action Centre overview" loading="lazy"><figcaption>Action Centre overview</figcaption></figure>
+
+<p><em>Action Centre home: the morning digest, overdue and due-today counts, open actions by category, and urgent items.</em></p>
+<figure><img src="images/ad-action-list.jpg" alt="Action Centre task list" loading="lazy"><figcaption>Action Centre task list</figcaption></figure>
+
+<p><em>My actions: each item with status, priority, category and a one-line summary.</em></p>
+<p><strong>Refunds</strong> come with the policy amount already worked out. Refunds within policy are processed automatically through Razorpay; anything above needs a manager’s approval. The refund is recorded in the accounts and reduces the booking’s profit.</p>
+<h2 id="ai-features-with-huf">AI features with Huf</h2>
+<p>AI runs inside the back office through Huf, an open-source AI layer for Frappe. It drafts and suggests; a person on the team always approves before anything reaches a customer. These features come in Phase 2, after the core booking flow is live.</p>
+<p><strong>Plan my trip (customer side).</strong> A customer types what they want in plain words, such as “3 days near Munnar in May for a couple, under ₹40,000”, and gets matching packages, rooms and cabs with prices for their dates.</p>
+<figure><img src="images/w5-plan.jpg" alt="Plan my trip: describe the trip in plain words" loading="lazy"><figcaption>Plan my trip: describe the trip in plain words</figcaption></figure>
+
+<figure class="mobile"><img src="images/w5-plan-results-mobile.jpg" alt="Plan my trip results on mobile" loading="lazy"><figcaption>Plan my trip results on mobile</figcaption></figure>
+
+<p><strong>For the team:</strong></p>
+<ul>
+<li><strong>Smart search</strong> across bookings, enquiries and customers in plain words (“unpaid bookings for next week in Wayanad”).</li>
+<li><strong>Enquiry capture:</strong> paste a WhatsApp or email message and the enquiry form fills itself (dates, number of guests, destination, budget).</li>
+<li><strong>Draft quotations and replies:</strong> a first draft of a quote or customer message built from the enquiry, for the salesperson to check and send.</li>
+<li><strong>Content help:</strong> first drafts of package descriptions, itineraries and SEO text, which an editor reviews before publishing.</li>
+<li><strong>Morning digest:</strong> a short daily summary of arrivals, pending payments, expiring holds and overdue follow-ups.</li>
+</ul>
+<h2 id="fixes-to-todays-site-issues-seo-and-moving-from-drupal">Fixes to today’s site issues, SEO and moving from Drupal</h2>
+<p><strong>Problems on today’s site that the new build removes:</strong></p>
+<ul>
+<li>Book Now on some packages shows an error page when no price tier is chosen. The new checkout always has a valid price before the button is active.</li>
+<li>Room totals can be wrong, because a per-person price is charged as a per-night price. The new pricing engine stores the price basis for each rate and shows the full breakdown before payment.</li>
+<li>Drupal 10 security support has ended (9 December 2026), so staying on the current site carries growing risk. Some passwords and API keys are stored in the current code and must be changed (rotated) during the move, whatever we decide.</li>
+</ul>
+<p><strong>Keeping Google rankings (SEO):</strong></p>
+<ul>
+<li>Every live page address is listed before launch and mapped to its new address with a permanent redirect. Launch waits until every old address loads the right page in one step.</li>
+<li>Every page gets proper titles, descriptions, structured data for Google (prices, reviews, FAQs) and fast-loading images.</li>
+</ul>
+<p><strong>Moving the data:</strong></p>
+<ul>
+<li>Packages, rooms, cabs, customers, past bookings, reviews, blog posts and images are moved by scripts that keep the old Drupal reference on each record, so anything can be traced back.</li>
+<li>On launch day: freeze changes on Drupal, run the final data move, switch the domain to the new site. Drupal stays available read-only for 30 days as a fallback.</li>
+</ul>
+<p><strong>Connections to other systems:</strong></p>
+<ul>
+<li><strong>AioSell</strong> (channel manager) to keep room availability and rates in sync with partner hotels, planned shortly after launch (Phase 1b).</li>
+<li><strong>Google Hotels</strong> free booking links, so our rooms show in Google search with prices. Google’s approval takes about 3 to 9 weeks after we apply.</li>
+<li>Payment gateway, WhatsApp and SMS messages, and email, with every message logged on the booking.</li>
+<li>Hotel bed banks such as TBO later, to widen the room inventory.</li>
+</ul>
+<h2 id="timeline-open-questions-and-detailed-documents">Timeline, open questions and detailed documents</h2>
+<p><strong>Timeline.</strong> Phase 1 (about 12 weeks) delivers Packages, Rooms and Cabs with the full booking, payment, CRM and back office described above. AioSell follows as Phase 1b. Phase 2 adds Events, Weekend Trips and the AI features.</p>
+<p><strong>Questions for the GoTripzee team:</strong></p>
+<ol>
+<li><strong>Deposit:</strong> should customers pay 10%, 20% or 25% upfront to confirm a booking?</li>
+<li><strong>GST:</strong> how is tax applied on packages, rooms and cabs (rates, and whether prices are shown with tax included)?</li>
+<li><strong>Cab pricing:</strong> per km, per day, fixed per route, or a mix?</li>
+<li><strong>AioSell:</strong> do you need it on launch day, or is shortly after launch fine?</li>
+<li><strong>Messaging:</strong> which WhatsApp and SMS providers do you use or prefer?</li>
+<li><strong>Hosting and launch:</strong> where should the new site be hosted, and is there a preferred launch window (avoiding peak season)?</li>
+<li><strong>Live chat:</strong> do you want a chat widget on the site, and which one?</li>
+<li><strong>Colours:</strong> which of the proposed colour options do you prefer?</li>
+</ol>
+<p><strong>Detailed documents:</strong></p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/W82W9wW1KGUMN4MvYyp3RT">Design system</a> and <a target="_blank" rel="noopener" href="https://claude.ai/artifact/6PWSYhUxt8F9cnn8FUP9oi">colour options</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/TSEPeuV8Mu4KKYE7mVf7Cr">Page redesign plan</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/7kWbNJ6dUkWBmycKuuQo3P">User stories: how booking works for customers and the team</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/M9TAx59A5xsAyMH5mPz33f">Back office (ERP) plan</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/AYMc3fzZu4oAN7LkdSSm5J">Integrations plan</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/1VUiYmvkQdt7Ytmvepo3Ly">Data structure (DocTypes) and Drupal mapping</a></li>
+<li><a target="_blank" rel="noopener" href="https://claude.ai/artifact/Mm7oT1TytfyfAQSPa64NhH">Rebuild research report</a> and <a target="_blank" rel="noopener" href="https://claude.ai/artifact/39Zr62aZtKrbJn6b9bfxXs">UX audit of today’s site</a></li>
+</ul>
+</main><footer>Screenshots are from design builds and use sample data.</footer></body></html>
