@@ -3,7 +3,7 @@
  * State lives in GT.S; the demo keeps it in sessionStorage so a refresh keeps your place.
  */
 (function () {
-  const KEY = "gt-storefront-demo-v2";
+  const KEY = "gt-storefront-demo-v3";
   const THEME = "gt-theme"; // kept in localStorage, so the choice is remembered on the next visit
   const savedTheme = () => { try { return localStorage.getItem(THEME) === "dark" ? "dark" : "light"; } catch (_) { return "light"; } };
   const DEFAULTS = () => ({
@@ -18,10 +18,10 @@
     rf: { dest: "Wayanad", tier: [] },
     pkg: { slug: "", tier: "standard", stays: {}, date: "2027-01-09", adults: 2, children: 0, open: [1], stop: 1, prev: null, change: null, shared: 0 },
     room: { slug: "", checkin: "2027-01-09", checkout: "2027-01-11", rooms: 1, adults: 2, children: 0, roomId: "", rateId: "", prev: null, change: null },
-    cab: { route: "", trip: "airport", veh: "sedan", date: "2027-01-09", time: "10:30", days: 2, pax: 2, bags: 2, seq: 0, pending: false, shown: null, log: [] },
+    cab: { route: "", trip: "airport", veh: "sedan", date: "2027-01-09", time: "10:30", days: 2, pax: 2, bags: 2, auto: "", seq: 0, pending: false, shown: null, log: [] },
     cart: null, payChoice: "advance", outcome: "success", acceptNew: false, form: {}, formErr: null, holdUntil: 0, checks: 0,
     login: { mode: "otp", sent: false, phone: "", err: "" }, afterLogin: "",
-    freshQuoteSent: false, changeSent: false, callbackSent: false, planSent: false, planTrip: false,
+    freshQuoteSent: false, changeSent: false, callbackSent: false, planSent: false, plan: { who: "", adults: 2, children: 0, days: "", where: "", when: "", budget: "" },
   });
 
   function load() {
@@ -50,8 +50,8 @@
   GT.toast = (msg) => { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200); };
 
   /* ---------- Router ---------- */
-  const EXACT = { "": "home", home: "home", "home-outage": "home", packages: "packages", rooms: "rooms", cabs: "cabs", checkout: "checkout", quote: "quote", "quote-expired": "quote", login: "login", contact: "contact", "plan-my-trip": "plan-my-trip", faqs: "faqs", about: "about", reviews: "reviews", "all-pages": "all-pages", destinations: "destinations", account: "account", "account-bookings": "account-bookings", "account-profile": "account-profile" };
-  const PREFIX = ["package", "compare", "room", "cab", "status", "booking", "voucher", "destination"];
+  const EXACT = { "": "home", home: "home", "home-outage": "home", packages: "packages", rooms: "rooms", cabs: "cabs", checkout: "checkout", quote: "quote", "quote-expired": "quote", login: "login", contact: "contact", "plan-my-trip": "plan-my-trip", faqs: "faqs", about: "about", reviews: "reviews", "all-pages": "all-pages", destinations: "destinations", "get-quote": "get-quote", account: "account", "account-bookings": "account-bookings", "account-profile": "account-profile" };
+  const PREFIX = ["plan-my-trip", "package", "compare", "room", "cab", "status", "booking", "voucher", "destination"];
   function parse() {
     let raw = location.hash.replace(/^#/, "");
     try { raw = decodeURIComponent(raw); } catch (_) {}
@@ -188,7 +188,7 @@
       const r = GT.cabRoutes.find((x) => x.from.toLowerCase().startsWith(d.from.toLowerCase().slice(0, 5)) && x.to.toLowerCase().includes(d.to.toLowerCase().slice(0, 5)));
       if (!r) return searchErr(`We'll quote ${GT.esc(d.from)} to ${GT.esc(d.to)} on request. <a href="#contact">Ask for a fare</a>, or try Kochi Airport (COK) to Munnar.`);
       Object.assign(S.cab, { route: r.slug, trip: d.trip === "airport" && !r.airport ? "oneway" : d.trip, date: d.date || S.cab.date, time: d.time, shown: null });
-      S.cab.shown = { trip: S.cab.trip, veh: S.cab.veh };
+      S.cab.veh = GT.fitVehicle(S.cab.veh, S.cab); S.cab.shown = { trip: S.cab.trip, veh: S.cab.veh };
       go("cab-" + r.slug);
     }
   }
@@ -275,8 +275,10 @@
     "rm-rooms": (d) => { const s = GT.S.room; s.rooms = clamp(s.rooms + d, 1, 5); s.adults = Math.max(s.adults, s.rooms); return "room"; },
     "rm-adults": (d) => { const s = GT.S.room; s.adults = clamp(s.adults + d, s.rooms, 15); return "room"; },
     "rm-children": (d) => { GT.S.room.children = clamp(GT.S.room.children + d, 0, 6); return "room"; },
+    "plan-adults": (d) => { GT.S.plan.adults = clamp(GT.S.plan.adults + d, 1, 12); return "plan"; },
+    "plan-children": (d) => { GT.S.plan.children = clamp(GT.S.plan.children + d, 0, 6); return "plan"; },
     "cab-pax": (d) => { GT.S.cab.pax = clamp(GT.S.cab.pax + d, 1, 12); return "cab"; },
-    "cab-bags": (d) => { GT.S.cab.bags = clamp(GT.S.cab.bags + d, 0, 10); return "cab"; },
+    "cab-bags": (d) => { GT.S.cab.bags = clamp(GT.S.cab.bags + d, 0, 8); return "cab"; },
   };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -305,7 +307,13 @@
       if (what === "search") { readSearch(); const f = document.getElementById("searchbox"); const compact = !f.querySelector(".popular"); f.outerHTML = GT.searchBox(compact); document.getElementById("sf-travpop").hidden = false; document.getElementById("sf-trav").setAttribute("aria-expanded", "true"); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); (b && !b.disabled ? b : document.querySelector(`[data-stepper="${id}"] output`)).focus(); }
       if (what === "pkg") { const s = S.pkg; s.change = null; GT.refreshPackage(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && (b.disabled ? null : b.focus()); GT.announce(`${GT.party(s.adults, s.children)}. Trip price ${GT.money(GT.quotePackage(s).total)}.`); }
       if (what === "room") { S.room.change = null; GT.refreshRoom(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
-      if (what === "cab") { GT.refreshCab(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
+      if (what === "plan") { GT.planRedraw(); document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`)?.focus(); }
+      if (what === "cab") {
+        // A bigger party moves to a vehicle that fits, and back to the guest's own choice when it fits again.
+        const c = S.cab, own = c.auto || c.veh, fit = GT.fitVehicle(own, c);
+        c.auto = fit === own ? "" : own;
+        if (fit !== c.veh) { c.veh = fit; requestCab(false); } else GT.refreshCab();
+        GT.announce(`${GT.plural(c.pax, "traveller")}, ${GT.plural(c.bags, "bag")}${c.auto ? `. Changed to ${GT.vehicles.find((v) => v.id === fit).name}` : ""}`); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
       save(); return;
     }
 
@@ -333,8 +341,12 @@
       GT.announce(`Opened ${days.length > 1 ? `days ${days[0]} to ${days[days.length - 1]}` : `day ${days[0]}`}`); save(); return;
     }
     if (ds.act === "pkg-book") { S.cart = GT.cartFromPackage(); S.holdUntil = 0; S.acceptNew = false; go("checkout"); return; }
-    if (ds.act === "pkg-quote") { S.planTrip = true; S.planSent = false; save(); return; }
-    if (ds.act === "plan-clear") { S.planTrip = false; render(true); return; }
+    if (ds.act === "pkg-quote") { S.planSent = false; save(); return; }
+    if (ds.plan) { const to = GT.planPick(ds.plan, ds.v); if (to === "stay") { render(true); document.getElementById("plan-count")?.scrollIntoView({ block: "center", behavior: smooth() }); document.querySelector(`[data-plan="who"][data-v="${ds.v}"]`)?.focus({ preventScroll: true }); } else go(to); return; }
+    if (ds.act === "plan-next") { go(GT.planNext(ds.step)); return; }
+    if (ds.act === "plan-reset") { S.plan = DEFAULTS().plan; go("plan-my-trip"); return; }
+    if (t.closest("[data-plan-trip]")) { GT.planOpen(t.closest("[data-plan-trip]").dataset.planTrip); save(); return; }
+    if (t.matches('a[href="#plan-my-trip"]') && S.planSent) { S.planSent = false; save(); if (parse().page === "plan-my-trip") render(); return; }
     if (ds.jump) { ev.preventDefault(); const sec = document.getElementById("sec-" + ds.jump); sec && sec.scrollIntoView({ behavior: smooth() }); document.querySelectorAll("[data-jump]").forEach((a) => a.classList.toggle("on", a === t)); return; }
     if (ds.gal) { const g = document.getElementById("galm"); g.scrollBy({ left: Number(ds.gal) * g.clientWidth, behavior: smooth() }); return; }
     if (ds.slide) { const tr = t.parentElement.querySelector(".track"), card = tr.firstElementChild.offsetWidth + 16; tr.scrollBy({ left: Number(ds.slide) * Math.max(card, Math.floor(tr.clientWidth / card) * card), behavior: smooth() }); return; }
@@ -353,7 +365,7 @@
 
     // Cabs
     if (ds.trip) { if (ds.trip === S.cab.trip) return; S.cab.trip = ds.trip; requestCab(true); return; }
-    if (ds.veh) { if (t.getAttribute("aria-disabled") === "true" || ds.veh === S.cab.veh) return; S.cab.veh = ds.veh; requestCab(false); document.querySelector(`[data-veh="${ds.veh}"]`)?.focus(); return; }
+    if (ds.veh) { if (t.getAttribute("aria-disabled") === "true" || ds.veh === S.cab.veh) return; S.cab.veh = ds.veh; S.cab.auto = ""; requestCab(false); document.querySelector(`[data-veh="${ds.veh}"]`)?.focus(); return; }
     if (ds.act === "cab-book") {
       const c = S.cab, r = GT.cabRoutes.find((x) => x.slug === c.route), v = GT.vehicles.find((x) => x.id === c.shown.veh);
       if (v.seats < c.pax || v.bags < c.bags) { GT.toast(`The ${v.name} doesn't fit ${GT.plural(c.pax, "traveller")} and ${GT.plural(c.bags, "bag")}. Choose a larger vehicle.`); return; }

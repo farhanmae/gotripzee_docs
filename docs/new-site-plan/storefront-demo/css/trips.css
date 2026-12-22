@@ -76,9 +76,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .theme-seg { background: light-dark(var(--gt-ink-100), #2a2b2b); }
 .theme-seg button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; padding: 0 10px; color: var(--fg); }
 .theme-seg .icon { width: 16px; height: 16px; }
-.footer .theme-seg { width: 180px; margin-top: 14px; background: #2a2b2b; }
-.footer .theme-seg button { color: #fff; }
-.footer .theme-seg button[aria-pressed=true] { background: #fff; color: #242525; }
 
 /* ---------- Search ---------- */
 .search { max-width: 1120px; }
@@ -264,3 +261,30 @@ body.book-open .wa-fab { display: none; }
 @media (min-width: 1024px) and (max-width: 1420px) { #book-sheet { max-height: calc(100vh - 162px); } }
 /* Checkout has no sticky bar to open the summary, so on a phone it sits in the page. */
 @media (max-width: 1023px) { .pdp-aside:not(#book-sheet) { position: static; transform: none; visibility: visible; max-height: none; padding: 0; box-shadow: none; } }
+
+/* ---------- Plan my trip ---------- */
+.wrap.plan { max-width: 760px; }
+.plan-top { display: grid; gap: 8px; margin: 4px 0 18px; }
+.plan-bar { display: grid; grid-auto-flow: column; gap: 6px; }
+.plan-bar i { height: 6px; border-radius: 6px; background: var(--border); }
+.plan-bar i.on { background: var(--accent); }
+.plan-picks { margin: 10px 0 16px; }
+.plan-picks .icon { width: 14px; height: 14px; }
+.plan-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.plan-grid.tight { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .plan-grid.tight { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.plan-opt { display: flex; gap: 12px; align-items: center; min-height: 64px; padding: 12px 14px; border: 1.5px solid var(--tag-line); border-radius: var(--r3); background: var(--card); color: var(--fg); text-align: left; cursor: pointer; }
+.plan-opt b, .plan-opt .small, .plan-place b, .plan-place .small { display: block; }
+.plan-opt .ic { flex: none; width: 44px; height: 44px; border-radius: 99px; display: grid; place-items: center; background: var(--accent-bg); color: var(--accent); }
+.plan-opt:hover, .plan-place:hover { border-color: var(--fg); }
+.plan-opt[aria-checked=true], .plan-place[aria-checked=true] { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); background: var(--brand-surface); }
+.plan-places { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .plan-places { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.plan-place { display: grid; align-content: start; padding: 0; border: 1.5px solid var(--tag-line); border-radius: var(--r3); background: var(--card); color: var(--fg); overflow: hidden; text-align: left; cursor: pointer; }
+.plan-place .pic { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+.plan-place .pic img { position: absolute; inset: 0; }
+.plan-place > span:last-child { padding: 10px 12px 12px; }
+.plan-count { margin-top: 14px; padding: 14px 16px 8px; scroll-margin-bottom: 100px; }
+.plan-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; padding-right: 68px; }
+@media (min-width: 1024px) { .plan-nav { padding-right: 0; } }
+.plan-ask { margin: 22px 0 10px; }

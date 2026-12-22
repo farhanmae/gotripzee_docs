@@ -24,6 +24,8 @@ The client's design review (21 Dec 2026, 12 pages) was applied to this demo only
 - **Price:** original price, saving, final price, amount due today and the balance with its date. A dearer stay adds the difference; a cheaper one never lowers the price. The advance percentage belongs to each package.
 - **Trip length:** Any, 1 to 6 days and More days, next to the older ranges.
 - **Sharing:** a link and WhatsApp message carry the dates, guests and stays (`#package-<slug>?t=&d=&a=&c=&s=`).
+- **Plan my trip:** one question a screen (who, days, destination, month, budget), then matching trips. Each step has its own address, so Back works. A quote for a trip already chosen has its own page (`#get-quote`).
+- **Cabs:** a bigger party moves to a vehicle that fits. The fare is per car.
 - **WhatsApp:** one menu for "Plan a trip" and "Existing booking". The numbers go in `GT.site.waTeams`; while they are empty, WhatsApp asks who to send to.
 - **Navigation:** Destinations menu and page, grouped phone menu, search tab follows the page, remembered Light/Dark switch (light by default).
 - **Home and cards:** one swipe row of packages, reviews after the trip options, amenity icons, stronger contrast, calmer buttons.
@@ -50,6 +52,7 @@ Brand colour (current yellow or Backwater teal preview), advance percentage (as 
 - `css/trips.css` · design review changes
 - `js/data.js` · all dummy data, including the approved stays
 - `js/trips.js` · stay per night, package price, share link and chat text
+- `js/plan.js` · Plan my trip steps and the quote request
 - `js/overlays.js` · change-stay dialog, photo viewer, WhatsApp menu, share dialog
 - `img/`, `js/photos.js` · sample photos and their mapping
 - `js/art.js` · SVG illustrations, used where no photo is mapped

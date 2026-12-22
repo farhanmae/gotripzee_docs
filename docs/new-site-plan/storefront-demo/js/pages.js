@@ -42,7 +42,7 @@
 
   GT.footer = () => `<footer class="footer"><div class="wrap">
     <div class="cols">
-      <div><a class="logo" href="#home">Go<b>Tripzee</b></a><p style="margin-top:10px;color:#cbcbc7">Packages, rooms and cabs across Kerala and beyond, planned by a team in Bengaluru and Wayanad.</p>${themeSeg()}</div>
+      <div><a class="logo" href="#home">Go<b>Tripzee</b></a><p style="margin-top:10px;color:#cbcbc7">Packages, rooms and cabs across Kerala and beyond, planned by a team in Bengaluru and Wayanad.</p></div>
       <div><h4>Book</h4><ul><li><a href="#packages">Packages</a></li><li><a href="#rooms">Rooms</a></li><li><a href="#cabs">Cabs</a></li><li><a href="#plan-my-trip">Plan my trip</a></li></ul></div>
       <div><h4>Destinations</h4><ul>${GT.destinations.slice(0, 5).map((d) => `<li><a href="#destination-${d.slug}">${d.name}</a></li>`).join("")}<li><a href="#destinations">See all</a></li></ul></div>
       <div><h4>Help</h4><ul><li><a href="#faqs">FAQs</a></li><li><a href="#faqs">Cancellation and refunds</a></li><li><a href="#contact">Contact us</a></li><li><a href="#account-bookings">Manage a booking</a></li></ul></div>
@@ -112,7 +112,7 @@
         <div><b>Pay the balance and travel</b><span>We remind you before the balance is due.</span></div>
       </div>
     </div></section>
-    <section class="band"><div class="wrap"><div class="cta-band"><div><h2>Not sure where to go?</h2><p>Tell us your dates and budget. A trip planner replies on WhatsApp with options.</p></div><a class="btn btn-primary" href="#plan-my-trip">Plan my trip</a></div></div></section>`;
+    <section class="band"><div class="wrap"><div class="cta-band"><div><h2>Not sure where to go?</h2><p>Answer five quick questions and see trips that fit you.</p></div><a class="btn btn-primary" href="#plan-my-trip">Plan my trip</a></div></div></section>`;
   };
 
   /* ---------- Packages listing · app/(site)/packages/page.tsx ---------- */
@@ -158,6 +158,7 @@
       <div class="sheet" id="fsheet" role="dialog" aria-modal="true" aria-label="Filters"><div class="scrim" data-act="close-filters"></div><div class="panel"><div class="grab"></div><div class="row between"><h3 style="margin:0">Filters</h3><button class="btn btn-ghost" data-act="close-filters" aria-label="Close filters">${i("x")}</button></div>${filters}<div class="row"><button class="btn btn-outline" data-act="clear-filters">Clear</button><button class="btn btn-dark" style="flex:1" data-act="close-filters">Show ${list.length} packages</button></div></div></div>
     </div>`;
   };
+  GT.packageRow = pkgRow;
   function pkgRow(p) {
     const tiers = Object.keys(p.tiers).filter((k) => !GT.packageTiers[k].experience), pr = GT.packageFrom(p);
     return `<a class="card r-card" href="#package-${p.slug}"><div class="media">${GT.art(p.art)}</div><div class="body">
@@ -276,7 +277,7 @@
       ${GT.priceSummary(q, { updating })}
       ${extras.length ? `<div class="notice warn small">${i("ticket")}<p>Not in this price: ${extras.length} entry tickets or activities, listed in the itinerary.</p></div>` : ""}
       <button class="btn btn-primary btn-cta btn-block" data-act="pkg-book">Book now · pay ${m(q.advance)}</button>
-      <a class="btn btn-outline btn-block" href="#plan-my-trip" data-act="pkg-quote">Get a free quote instead</a>
+      <a class="btn btn-outline btn-block" href="#get-quote" data-act="pkg-quote">Get a free quote instead</a>
       <button class="btn btn-ghost btn-block" data-o="share">${i("share")}Share this trip</button>
       <p class="tiny muted" style="margin:0">A quote reserves nothing. Your trip is booked when the advance is paid and the voucher is sent.</p>
     </div>`;
@@ -460,7 +461,7 @@
   pages.cab = (slug) => {
     const r = GT.cabRoutes.find((x) => x.slug === slug) || GT.cabRoutes[0];
     const c = GT.S.cab;
-    if (c.route !== r.slug) Object.assign(c, { route: r.slug, trip: r.airport ? "airport" : "oneway", veh: "sedan", shown: null, pending: false, log: [] });
+    if (c.route !== r.slug) Object.assign(c, { route: r.slug, trip: r.airport ? "airport" : "oneway", veh: GT.fitVehicle("sedan", c), auto: "", shown: null, pending: false, log: [] });
     if (!c.shown) c.shown = { trip: c.trip, veh: c.veh };
     document.body.classList.add("has-bar");
     const v = GT.vehicles.find((x) => x.id === c.shown.veh);
@@ -475,7 +476,7 @@
             <div class="form-grid"><div class="inp"><label for="cab-date">Pickup date</label><input id="cab-date" type="date" value="${c.date}" min="${GT.site.today}"></div><div class="inp"><label for="cab-time">Pickup time</label><input id="cab-time" type="time" value="${c.time}"></div>
             ${c.trip === "round" ? `<div class="inp"><label for="cab-days">Days</label><select id="cab-days">${[1, 2, 3, 4, 5].map((d) => `<option ${d === c.days ? "selected" : ""}>${d}</option>`).join("")}</select></div>` : ""}
             ${c.trip === "airport" ? `<div class="inp"><label for="cab-flight">Flight number (optional)</label><input id="cab-flight" placeholder="6E 123"><span class="hint">Helps the driver plan. It does not move your pickup time automatically.</span></div>` : ""}</div>
-            <div class="card" style="padding:4px 12px;box-shadow:none">${GT.stepper("cab-pax", "Travellers", "", c.pax, 1, 12)}${GT.stepper("cab-bags", "Large bags", "", c.bags, 0, 10)}</div>
+            <div id="part-party">${cabParty(c)}</div>
           </div></div>
           <h2 style="margin-top:22px">Choose a vehicle</h2>
           <div id="part-veh">${vehList(r, c)}</div>
@@ -486,6 +487,13 @@
       </div></div>
       <div class="book-scrim" data-act="close-book"></div><div id="part-bar">${cabBar(q, c)}</div>`;
   };
+  /* The smallest vehicle that takes everyone, starting from the one the guest prefers. */
+  GT.fitVehicle = (id, c) => { const fits = (v) => v.seats >= c.pax && v.bags >= c.bags, own = GT.vehicles.find((v) => v.id === id); return fits(own) ? id : (GT.vehicles.find(fits) || GT.vehicles[GT.vehicles.length - 1]).id; };
+  function cabParty(c) {
+    const v = GT.vehicles.find((x) => x.id === c.veh);
+    return `<div class="card" style="padding:4px 12px;box-shadow:none">${GT.stepper("cab-pax", "Travellers", "", c.pax, 1, 12)}${GT.stepper("cab-bags", "Large bags", "", c.bags, 0, 8)}</div>
+      <p class="small ${c.auto ? "" : "muted"}" style="margin:8px 0 0">${c.auto ? `<b>Changed to ${e(v.name)}</b> so everyone and the bags fit. ` : ""}The fare is for the whole car, not per person. ${e(v.name)}: up to ${v.seats} travellers and ${v.bags} large bags.</p>`;
+  }
   function vehList(r, c) {
     return `<div class="vehicles ${c.pending && c.pendingTrip ? "updating" : ""}" role="radiogroup" aria-label="Vehicle">${GT.vehicles.map((v) => {
       const q = GT.quoteCab(r, v, c.shown.trip, c.days);
@@ -495,7 +503,7 @@
   }
   function cabAside(r, c, v, q) {
     return `<div class="summary" aria-live="polite">
-      <div><div class="from">${e(v.name)} · ${GT.tripTypes.find((t) => t.id === c.shown.trip).name}</div><div class="amount lg num">${m(q.total)}</div><div class="basis">Covers ${q.included}</div></div>
+      <div><div class="from">${e(v.name)} · ${GT.tripTypes.find((t) => t.id === c.shown.trip).name}</div><div class="amount lg num">${m(q.total)}</div><div class="basis">${GT.plural(c.pax, "traveller")}, ${GT.plural(c.bags, "large bag")} · covers ${q.included}</div></div>
       ${c.pending ? `<div class="notice info small">${i("refresh")}<p>Updating the fare for ${e(GT.vehicles.find((x) => x.id === c.veh).name)} · ${GT.tripTypes.find((t) => t.id === c.trip).name}. Booking is paused until the new terms arrive.</p></div>` : ""}
       <div class="fare-terms ${c.pending ? "updating" : ""}">${q.terms.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
       ${GT.priceSummary(q, { updating: c.pending })}
@@ -508,6 +516,7 @@
   }
   GT.refreshCab = () => {
     const c = GT.S.cab, r = GT.cabRoutes.find((x) => x.slug === c.route), v = GT.vehicles.find((x) => x.id === c.shown.veh), q = GT.quoteCab(r, v, c.shown.trip, c.days);
+    GT.part("part-party", cabParty(c));
     GT.part("part-veh", vehList(r, c));
     GT.part("part-caside", cabAside(r, c, v, q));
     GT.part("part-bar", cabBar(q, c));
@@ -703,28 +712,6 @@
         <button class="btn btn-primary" data-act="callback">Call me back</button></form>`}</div>
     </div></div>`;
 
-  /* ---------- Plan my trip · app/(site)/plan-my-trip/page.tsx ---------- */
-  pages["plan-my-trip"] = () => {
-    const s = GT.S.pkg, tp = GT.S.planTrip && s.slug ? GT.pkgData(s.slug) : null, pre = tp ? tp.dest : "";
-    const len = tp ? (tp.days <= 3 ? 0 : tp.days <= 5 ? 1 : 2) : -1;
-    if (GT.S.planSent) return `<div class="wrap" style="max-width:640px;padding-top:24px"><div class="card status-hero"><div class="big ok">${i("check")}</div><h1 style="font-size:26px">Request received</h1><p class="muted">A trip planner will send options and a written quote on WhatsApp, usually within 2 working hours. Nothing is booked or charged yet.</p><a class="btn btn-outline" href="#home">Back to home</a></div></div>`;
-    return `<div class="wrap" style="max-width:760px">${GT.crumbs([["Home", "#home"], ["Plan my trip"]])}<h1>Plan my trip</h1><p class="muted">Tell us the basics. We reply with options and a written quote you can accept online.</p>
-      <form class="card card-pad stack" data-form="plan" novalidate style="margin-top:14px">
-        ${tp ? `<div class="notice info">${i("route")}<div><b>Your trip goes with this request</b><pre class="trip-text">${e(GT.tripText(s, false))}</pre><a href="#package-${tp.slug}">Change it</a> · <button type="button" class="link-btn" data-act="plan-clear">Ask about something else</button></div></div>` : ""}
-        <div class="form-grid">
-          <div class="inp"><label for="pl-where">Where would you like to go?</label><input id="pl-where" value="${e(pre)}" placeholder="Wayanad, Munnar, not sure yet…"></div>
-          <div class="inp"><label for="pl-when">When</label><input id="pl-when" type="month" min="2026-12" value="${tp ? s.date.slice(0, 7) : ""}"></div>
-          <div class="inp"><label for="pl-days">How many days</label><select id="pl-days">${["1–3 days", "4–5 days", "6+ days", "Not sure"].map((o, k) => `<option ${k === len ? "selected" : ""}>${o}</option>`).join("")}</select></div>
-          <div class="inp"><label for="pl-pax">Travellers</label><input id="pl-pax" inputmode="numeric" placeholder="2 adults" value="${tp ? GT.party(s.adults, s.children) : ""}"></div>
-          <div class="inp"><label for="pl-budget">Budget per person</label><select id="pl-budget"><option>Under ₹10,000</option><option>₹10,000 – ₹20,000</option><option>₹20,000 – ₹40,000</option><option>Over ₹40,000</option></select></div>
-          <div class="inp"><label for="pl-tier">Stay</label><select id="pl-tier">${["Budget", "Standard", "Premium", "Platinum"].map((o) => `<option ${o === (tp ? GT.packageTiers[s.tier].name : "Standard") ? "selected" : ""}>${o}</option>`).join("")}</select></div>
-        </div>
-        <div class="form-grid"><div class="inp"><label for="pl-name">Your name</label><input id="pl-name" autocomplete="name"></div><div class="inp"><label for="pl-phone">Mobile (WhatsApp)</label><input id="pl-phone" type="tel" autocomplete="tel"><span class="field-err" id="pl-err" hidden>Enter a 10-digit mobile number so we can reply</span></div></div>
-        <button class="btn btn-primary" data-act="plan-send">Send my request</button>
-        <p class="tiny muted" style="margin:0">This sends an enquiry, not a booking. You'll get a quote valid for 7 days.</p>
-      </form></div>`;
-  };
-
   /* ---------- All destinations · app/(site)/destinations/page.tsx (new route) ---------- */
   pages.destinations = () => `<div class="wrap">${GT.crumbs([["Home", "#home"], ["Destinations"]])}<h1>Destinations</h1><p class="muted">Pick a place to see its packages, rooms and cabs.</p>
     <div class="grid" style="margin-top:14px">${GT.destinations.map((d) => { const n = GT.packages.filter((p) => p.dest === d.name).length, r = GT.properties.filter((p) => p.dest === d.name).length; return `<a class="card p-card" href="#destination-${d.slug}"><div class="media">${GT.art(d.art)}</div><div class="body"><h3>${d.name}</h3><div class="small muted">${d.line}</div><div class="pfacts"><span>${i("bag")}${GT.plural(n, "package")}</span>${r ? `<span>${i("bed")}${GT.plural(r, "stay")}</span>` : ""}</div></div></a>`; }).join("")}</div></div>`;
@@ -760,7 +747,7 @@
     const L = [
       ["Discovery", [["home", "Home", "app/(site)/page.tsx", "Search in the first view, one row of packages, destinations, rooms, cabs, then reviews"], ["home-outage", "Home when the API is down", "app/(site)/page.tsx", "Navigation and search keep working; no sample listings"], ["packages", "Packages listing", "packages/page.tsx", "Exact trip length, filters in a side panel on desktop, a sheet on phones"], ["rooms", "Rooms listing", "rooms/page.tsx", "Six destinations plus View all, tier filter"], ["cabs", "Cabs", "cabs/page.tsx", "Routes and vehicles"], ["destinations", "All destinations", "destinations/page.tsx (new)", "Opened from the Destinations menu"], ["destination-wayanad", "Destination: Wayanad", "destination/[name]/page.tsx", "Packages, rooms and cabs for one place"]]],
       ["Product pages", [["package-wayanad-couple-escape", "Package: Wayanad Couple Escape", "package/[slug]/page.tsx", "Tiers, a stay for each night with preview and Undo, route stops that open their days, savings and advance, share link"], ["compare-wayanad-couple-escape", "Compare tiers", "package/[slug]/compare-tiers/page.tsx", "What changes between tiers"], ["room-misty-woods-resort-vythiri", "Room: Misty Woods Resort", "room/[tier]/[slug]/page.tsx", "Rates under one room photo: ₹9,600 room only vs ₹10,400 with breakfast and free cancellation"], ["cab-kochi-airport-to-munnar", "Cab: Kochi Airport to Munnar", "cab/[slug]/page.tsx", "Trip type refreshes the whole quote; latest reply wins"]]],
-      ["Booking", [["checkout", "Review and pay", "checkout/[...item]/page.tsx", "Hold timer, lead traveller, advance or full, refund link under Pay"], ["status-success", "Payment succeeded", "checkout/status/[ref]/page.tsx", "Voucher and balance"], ["status-pending", "Payment processing", "checkout/status/[ref]/page.tsx", "Check status only; no second pay button"], ["status-failed", "Payment failed", "checkout/status/[ref]/page.tsx", "No money taken; try again"], ["quote", "Quote (valid)", "quote/[token]/page.tsx", "Accept and pay; PDF and WhatsApp"], ["quote-expired", "Quote (expired)", "quote/[token]/page.tsx", "Request a fresh quote; no pay button"], ["plan-my-trip", "Plan my trip", "plan-my-trip/page.tsx", "Enquiry, not a booking"]]],
+      ["Booking", [["checkout", "Review and pay", "checkout/[...item]/page.tsx", "Hold timer, lead traveller, advance or full, refund link under Pay"], ["status-success", "Payment succeeded", "checkout/status/[ref]/page.tsx", "Voucher and balance"], ["status-pending", "Payment processing", "checkout/status/[ref]/page.tsx", "Check status only; no second pay button"], ["status-failed", "Payment failed", "checkout/status/[ref]/page.tsx", "No money taken; try again"], ["quote", "Quote (valid)", "quote/[token]/page.tsx", "Accept and pay; PDF and WhatsApp"], ["quote-expired", "Quote (expired)", "quote/[token]/page.tsx", "Request a fresh quote; no pay button"], ["plan-my-trip", "Plan my trip", "plan-my-trip/page.tsx", "One question a screen: who, days, destination, month, budget, then matching trips"], ["get-quote", "Free quote for a chosen trip", "plan-my-trip/page.tsx", "Enquiry with the chosen dates and stays, not a booking"]]],
       ["Account", [["login", "Log in", "account/login/page.tsx", "Mobile OTP or email"], ["account", "Account overview", "account/(shell)/page.tsx", "Next trip and balance"], ["account-bookings", "Bookings", "account/(shell)/bookings/page.tsx", ""], ["booking-GTZ-24817", "Booking detail", "account/(shell)/bookings/[ref]/page.tsx", "Payments, timeline, change request (no direct edits)"], ["voucher-GTZ-24817", "Voucher", "account/bookings/[ref]/voucher/page.tsx", ""]]],
       ["Information", [["contact", "Contact", "contact/page.tsx", "Call, two WhatsApp teams, callback, Open in Maps"], ["faqs", "FAQs and refund policy", "faqs/page.tsx", ""], ["reviews", "Reviews", "reviews/page.tsx", ""], ["about", "About", "about/page.tsx", ""]]],
     ];

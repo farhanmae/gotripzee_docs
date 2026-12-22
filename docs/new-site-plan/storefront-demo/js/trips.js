@@ -137,7 +137,8 @@
   GT.chatContext = (page) => {
     const S = GT.S;
     if (page === "package" || page === "compare" || (page === "checkout" && S.cart && S.cart.kind === "package")) return `\n\n${GT.tripText(S.pkg)}`;
-    if (page === "plan-my-trip" && S.planTrip) return `\n\n${GT.tripText(S.pkg)}`;
+    if (page === "get-quote" && S.pkg.slug) return `\n\n${GT.tripText(S.pkg)}`;
+    if (page === "plan-my-trip" && S.plan.who) return `\n\n${GT.planText(S.plan)}`;
     if (page === "checkout" && S.cart) return `\n\n${S.cart.title}\n${S.cart.sub}\nPrice: ${GT.money(S.cart.q.total)}`;
     if (page === "room") {
       const h = GT.propData(S.room.slug), r = h.rooms.find((x) => x.id === S.room.roomId) || h.rooms[0];
