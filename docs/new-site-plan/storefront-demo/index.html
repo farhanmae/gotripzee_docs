@@ -1,28 +1,35 @@
 <!DOCTYPE html>
-<html lang="en-IN" data-brand="yellow">
+<html lang="en-IN" data-brand="yellow" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GoTripzee storefront demo</title>
 <meta name="claude:search" content="A clickable demo of the redesigned GoTripzee travel storefront with dummy data: home with search, package, room and cab listings and detail pages, checkout, payment states, quotes and a traveller account. It looks like an Indian travel booking site in yellow and ink, with a teal option. Also called a prototype, mock-up or design preview of a tour booking website.">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("gt-theme") === "dark" ? "dark" : "light"; } catch (_) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/hifi.css">
+<link rel="stylesheet" href="css/trips.css">
 </head>
 <body>
 <a class="sr" href="#main" style="position:absolute">Skip to content</a>
 <div id="app"><p style="padding:24px;font-family:system-ui">Loading the GoTripzee storefront demo…</p></div>
 <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
 <div id="toast" role="status" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:80;background:#242525;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 6px 20px rgb(0 0 0 / .2)"></div>
+<button id="wa-fab" class="wa-fab" data-o="chat" aria-label="Chat on WhatsApp"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7Z"/><path d="M9 9.5c.5 2 2 3.6 4 4.3l1.2-1.2 2 .8v1.5a1 1 0 0 1-1 1A7.5 7.5 0 0 1 7.5 8.4a1 1 0 0 1 1-1H10l.7 2Z"/></svg></button>
+<dialog id="dlg" class="ov"></dialog>
+<dialog id="viewer" class="ov viewer" aria-label="Photos"></dialog>
 <button id="demo-fab" class="demo-fab" aria-expanded="false" aria-controls="demo-panel">Demo</button>
 <div id="demo-panel" class="demo-panel" role="dialog" aria-label="Demo controls"></div>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/photos.js"></script>
+<script src="js/trips.js"></script>
 <script src="js/pages.js"></script>
+<script src="js/overlays.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -13,6 +13,14 @@ GT.site = {
   hours: "9 am to 9 pm, every day",
   address: "Tripzee Tours Pvt Ltd, 2nd floor, 14 Sample Road, Bengaluru 560001",
   today: "2026-12-20",
+  demoUrl: "https://farhanmae.github.io/gotripzee_docs/new-site-plan/storefront-demo/",
+  /* Advance when the product has no value of its own. Packages carry their own (see advance below). */
+  advance: { room: 10, cab: 10, quote: 10 },
+  /* WhatsApp accounts, one per team. The client connects the real numbers; more teams can be added here. */
+  waTeams: [
+    { id: "sales", name: "Plan a trip", sub: "New enquiries and quotes", icon: "bag", number: "" },
+    { id: "support", name: "Existing booking", sub: "Changes, pickup or support", icon: "headset", number: "", askRef: true },
+  ],
 };
 
 /* Places a search can point at. type decides which products can use it. */
@@ -62,15 +70,16 @@ GT.packages = [
     tags: ["Couples", "Hills"],
     tiers: { budget: 12600, standard: 18000, premium: 24800, platinum: 34000, dome: 27600, pool: 39000 },
     highlights: ["Private car with driver for all sightseeing", "Breakfast and dinner at both stays", "Edakkal Caves and Banasura Sagar Dam", "Candle-light dinner on night 2"],
-    upgrades: [
-      { id: "none", name: "Keep the planned stay", stay: "Night 2 · Misty Woods Resort, Valley View Cottage", perPerson: 0, art: "room2" },
-      { id: "treehouse", name: "Tree house on night 2", stay: "Night 2 · Canopy Tree House Retreat, Canopy Tree House", perPerson: 1200, art: "treehouse" },
-      { id: "poolvilla", name: "Pool villa on night 2", stay: "Night 2 · Misty Woods Resort, Pool Villa", perPerson: 2600, art: "pool", unavailableOn: ["2027-01-16"] },
-    ],
+    advance: 10, offer: { name: "Winter offer", pct: 10 }, pickupCity: "Kozhikode", meals: "Breakfast and dinner",
+    /* Planned stay for each night, by tier: "property.room" in GT.stays. */
+    areas: ["Wayanad", "Wayanad"],
+    plan: {
+      budget: ["banasura.standard", "pookode.double"], standard: ["banasura.cottage", "misty.valley"], premium: ["kabini.villa", "misty.poolvilla"],
+      platinum: ["kabini.suite", "canopy.suite"], dome: ["banasura.cottage", "skydome.dome"], pool: ["kabini.villa", "misty.poolvilla"],
+    },
     itinerary: [
       {
-        day: 1, title: "Arrive in Wayanad · Kalpetta", stop: "Kalpetta", sleep: "Banasura Hill Cottages, Kalpetta (Standard)",
-        meals: "Dinner", drive: "Kozhikode Airport to Kalpetta · about 2 h 30 min",
+        day: 1, title: "Arrive in Wayanad · Kalpetta", stop: "Kalpetta", meals: "Dinner", drive: "Kozhikode Airport to Kalpetta · about 2 h 30 min",
         items: [
           { t: "Pickup from Kozhikode Airport or Kalpetta bus stand", s: "included" },
           { t: "Banasura Sagar Dam viewpoint", s: "included" },
@@ -78,8 +87,7 @@ GT.packages = [
         ],
       },
       {
-        day: 2, title: "Caves and waterfalls · on to Vythiri", stop: "Vythiri", sleep: "Misty Woods Resort, Vythiri (Standard)",
-        meals: "Breakfast, dinner", drive: "Kalpetta to Vythiri with stops · about 4 h of driving",
+        day: 2, title: "Caves and waterfalls · on to Vythiri", stop: "Vythiri", meals: "Breakfast, dinner", drive: "Kalpetta to Vythiri with stops · about 4 h of driving",
         items: [
           { t: "Edakkal Caves", s: "extra", note: "entry ticket bought at the gate; the climb takes about 45 min" },
           { t: "Soochipara Waterfalls", s: "extra", note: "entry ticket bought at the gate" },
@@ -87,7 +95,7 @@ GT.packages = [
         ],
       },
       {
-        day: 3, title: "Pookode Lake and departure", stop: "Pookode", sleep: "No overnight stay",
+        day: 3, title: "Pookode Lake and departure", stop: "Pookode",
         meals: "Breakfast", drive: "Vythiri to Kozhikode Airport · about 2 h",
         items: [
           { t: "Pookode Lake", s: "included" },
@@ -96,18 +104,77 @@ GT.packages = [
         ],
       },
     ],
-    includes: ["2 nights in the chosen tier", "Breakfast on days 2 and 3, dinner on days 1 and 2", "Private car with driver, fuel, tolls and parking", "Pickup and drop at Kozhikode Airport or Kalpetta", "GST"],
+    includes: ["2 nights in the stays you choose", "Breakfast on days 2 and 3, dinner on days 1 and 2", "Private car with driver, fuel, tolls and parking", "Pickup and drop at Kozhikode Airport or Kalpetta", "GST"],
     excludes: ["Entry tickets (Edakkal Caves, Soochipara)", "Lunch", "Boating and other optional activities", "Anything not listed under Included"],
   },
-  { slug: "munnar-tea-trails", name: "Munnar Tea Trails", dest: "Munnar", region: "Kerala", days: 4, nights: 3, route: [["Munnar", 3]], art: "tea", rating: 4.6, reviews: 148, tags: ["Hills", "Family"], tiers: { budget: 15800, standard: 21400, premium: 29600, platinum: 41000 } },
-  { slug: "alleppey-houseboat-classic", name: "Alleppey Houseboat Classic", dest: "Alleppey", region: "Kerala", days: 2, nights: 1, route: [["Alleppey houseboat", 1]], art: "backwater", rating: 4.5, reviews: 96, tags: ["Couples", "Backwaters"], tiers: { budget: 9800, standard: 13200, premium: 18600 } },
-  { slug: "kerala-grand-circuit", name: "Kerala Grand Circuit", dest: "Kochi", region: "Kerala", days: 7, nights: 6, route: [["Kochi", 1], ["Munnar", 2], ["Thekkady", 1], ["Alleppey", 1], ["Kochi", 1]], art: "backwater2", rating: 4.8, reviews: 61, tags: ["Family", "First visit"], tiers: { standard: 46800, premium: 62400, platinum: 88000 } },
-  { slug: "varkala-cliff-break", name: "Varkala Cliff Break", dest: "Varkala", region: "Kerala", days: 3, nights: 2, route: [["Varkala", 2]], art: "beach", rating: 4.4, reviews: 54, tags: ["Beach", "Couples"], tiers: { budget: 10400, standard: 14600, premium: 21000 } },
-  { slug: "lakshadweep-agatti-islands", name: "Lakshadweep Agatti Islands", dest: "Lakshadweep", region: "Islands", days: 4, nights: 3, route: [["Agatti", 3]], art: "island", rating: 4.6, reviews: 38, tags: ["Islands", "Beach"], tiers: { standard: 58000, premium: 74000 } },
-  { slug: "andaman-havelock-neil", name: "Andaman Havelock and Neil", dest: "Andaman", region: "Islands", days: 5, nights: 4, route: [["Port Blair", 1], ["Havelock", 2], ["Neil", 1]], art: "island2", rating: 4.7, reviews: 83, tags: ["Islands", "Beach"], tiers: { budget: 39800, standard: 49600, premium: 66000 } },
-  { slug: "kashmir-valley-circuit", name: "Kashmir Valley Circuit", dest: "Kashmir", region: "North India", days: 6, nights: 5, route: [["Srinagar", 2], ["Gulmarg", 1], ["Pahalgam", 2]], art: "snow", rating: 4.5, reviews: 72, tags: ["Snow", "Family"], tiers: { budget: 36000, standard: 45800, premium: 61000 } },
-  { slug: "meghalaya-living-roots", name: "Meghalaya Living Roots", dest: "Meghalaya", region: "North-East", days: 6, nights: 5, route: [["Shillong", 2], ["Cherrapunji", 2], ["Dawki", 1]], art: "falls", rating: 4.6, reviews: 29, tags: ["Nature", "Adventure"], tiers: { standard: 42600, premium: 55800 } },
+  { slug: "munnar-tea-trails", name: "Munnar Tea Trails", dest: "Munnar", region: "Kerala", days: 4, nights: 3, route: [["Munnar", 3]], art: "tea", rating: 4.6, reviews: 148, tags: ["Hills", "Family"], advance: 15, offer: { name: "Early booking offer", pct: 8 }, pickupCity: "Kochi", meals: "Breakfast and dinner", tiers: { budget: 15800, standard: 21400, premium: 29600, platinum: 41000 } },
+  { slug: "alleppey-houseboat-classic", name: "Alleppey Houseboat Classic", dest: "Alleppey", region: "Kerala", days: 2, nights: 1, route: [["Alleppey houseboat", 1]], art: "backwater", rating: 4.5, reviews: 96, tags: ["Couples", "Backwaters"], advance: 20, pickupCity: "Kochi", meals: "All meals", tiers: { budget: 9800, standard: 13200, premium: 18600 } },
+  { slug: "kerala-grand-circuit", name: "Kerala Grand Circuit", dest: "Kochi", region: "Kerala", days: 7, nights: 6, route: [["Kochi", 1], ["Munnar", 2], ["Thekkady", 1], ["Alleppey", 1], ["Kochi", 1]], art: "backwater2", rating: 4.8, reviews: 61, tags: ["Family", "First visit"], advance: 20, offer: { name: "Early booking offer", pct: 12 }, pickupCity: "Kochi", meals: "Breakfast", tiers: { standard: 46800, premium: 62400, platinum: 88000 } },
+  { slug: "varkala-cliff-break", name: "Varkala Cliff Break", dest: "Varkala", region: "Kerala", days: 3, nights: 2, route: [["Varkala", 2]], art: "beach", rating: 4.4, reviews: 54, tags: ["Beach", "Couples"], advance: 10, pickupCity: "Thiruvananthapuram", meals: "Breakfast", tiers: { budget: 10400, standard: 14600, premium: 21000 } },
+  { slug: "lakshadweep-agatti-islands", name: "Lakshadweep Agatti Islands", dest: "Lakshadweep", region: "Islands", days: 4, nights: 3, route: [["Agatti", 3]], art: "island", rating: 4.6, reviews: 38, tags: ["Islands", "Beach"], advance: 25, pickupCity: "Agatti Airport", meals: "All meals", tiers: { standard: 58000, premium: 74000 } },
+  { slug: "andaman-havelock-neil", name: "Andaman Havelock and Neil", dest: "Andaman", region: "Islands", days: 5, nights: 4, route: [["Port Blair", 1], ["Havelock", 2], ["Neil", 1]], art: "island2", rating: 4.7, reviews: 83, tags: ["Islands", "Beach"], advance: 25, offer: { name: "Early booking offer", pct: 10 }, pickupCity: "Port Blair", meals: "Breakfast", tiers: { budget: 39800, standard: 49600, premium: 66000 } },
+  { slug: "kashmir-valley-circuit", name: "Kashmir Valley Circuit", dest: "Kashmir", region: "North India", days: 6, nights: 5, route: [["Srinagar", 2], ["Gulmarg", 1], ["Pahalgam", 2]], art: "snow", rating: 4.5, reviews: 72, tags: ["Snow", "Family"], advance: 20, pickupCity: "Srinagar", meals: "Breakfast and dinner", tiers: { budget: 36000, standard: 45800, premium: 61000 } },
+  { slug: "meghalaya-living-roots", name: "Meghalaya Living Roots", dest: "Meghalaya", region: "North-East", days: 6, nights: 5, route: [["Shillong", 2], ["Cherrapunji", 2], ["Dawki", 1]], art: "falls", rating: 4.6, reviews: 29, tags: ["Nature", "Adventure"], advance: 15, offer: { name: "Early booking offer", pct: 5 }, pickupCity: "Guwahati", meals: "Breakfast", tiers: { standard: 42600, premium: 55800 } },
+  { slug: "kerala-hills-to-coast", name: "Kerala Hills to Coast", dest: "Kochi", region: "Kerala", days: 8, nights: 7, route: [["Kochi", 1], ["Munnar", 2], ["Thekkady", 1], ["Alleppey", 1], ["Varkala", 2]], art: "backwater2", rating: 4.7, reviews: 33, tags: ["Family", "First visit"], advance: 20, offer: { name: "Early booking offer", pct: 10 }, pickupCity: "Kochi", meals: "Breakfast", tiers: { standard: 54000, premium: 72000 } },
+  { slug: "kashmir-slow-journey", name: "Kashmir Slow Journey", dest: "Kashmir", region: "North India", days: 10, nights: 9, route: [["Srinagar", 4], ["Gulmarg", 2], ["Pahalgam", 3]], art: "snow", rating: 4.6, reviews: 18, tags: ["Snow", "Nature"], advance: 25, pickupCity: "Srinagar", meals: "Breakfast and dinner", tiers: { standard: 78000, premium: 104000 } },
 ];
+
+/*
+ * Stays a guest can pick for a package night. Only stays approved by the team are listed.
+ * rate = per person per night. A dearer stay adds the difference to the planned one;
+ * a cheaper stay never lowers the package price (owner decision, 23 Dec 2026).
+ */
+GT.stays = {
+  Wayanad: [
+    { id: "banasura", name: "Banasura Hill Cottages", place: "Kalpetta", level: "Budget and Standard", art: "cottage", pool: "", rooms: [
+      { id: "standard", name: "Standard room", bed: "1 queen bed", rate: 1000, art: "room1", bath: "bath1" },
+      { id: "cottage", name: "Hill cottage", bed: "1 king bed", rate: 1800, art: "bed2", bath: "bath2" }] },
+    { id: "pookode", name: "Pookode Lake Homestay", place: "Pookode", level: "Budget", art: "cottage2", pool: "", rooms: [
+      { id: "double", name: "Double room", bed: "1 queen bed", rate: 900, art: "room1", bath: "bath1" }] },
+    { id: "misty", name: "Misty Woods Resort", place: "Vythiri", level: "Standard and Premium", art: "resort", pool: "Shared pool", rooms: [
+      { id: "valley", name: "Valley View Cottage", bed: "1 king bed", rate: 2200, art: "bed1", bath: "bath2" },
+      { id: "poolvilla", name: "Pool Villa", bed: "1 king bed", rate: 4800, art: "bed4", bath: "bath3", privatePool: true, unavailableOn: ["2027-01-17"] }] },
+    { id: "canopy", name: "Canopy Tree House Retreat", place: "Meppadi", level: "Premium and Platinum", art: "treehouse", pool: "", rooms: [
+      { id: "treehouse", name: "Canopy Tree House", bed: "1 king bed", rate: 3400, art: "bed2", bath: "bath1" },
+      { id: "suite", name: "Tree house suite", bed: "1 king bed, sitting area", rate: 5200, art: "bed4", bath: "bath3" }] },
+    { id: "kabini", name: "Kabini Riverside Villas", place: "Mananthavady", level: "Premium and Platinum", art: "river", pool: "Shared pool", rooms: [
+      { id: "villa", name: "River villa", bed: "1 king bed", rate: 3900, art: "bed3", bath: "bath2" },
+      { id: "suite", name: "Riverside suite", bed: "1 king bed, sitting area", rate: 5200, art: "bed4", bath: "bath3" }] },
+    { id: "skydome", name: "Skylight Dome Camp", place: "Vythiri", level: "Experience", art: "dome", pool: "", rooms: [
+      { id: "dome", name: "Dome with skylight", bed: "1 king bed", rate: 3600, art: "bed3", bath: "bath1" }] },
+  ],
+};
+/* The other stops share three room levels each; only the property names differ. */
+[
+  ["Munnar", "tea", ["Mist Trail Homestay", "Tea Valley Resort", "Cloud Ridge Resort"]],
+  ["Alleppey houseboat", "backwater", ["Kuttanad Houseboats", "Vembanad Houseboats", "Punnamada Luxury Boats"]],
+  ["Alleppey", "backwater", ["Canal View Homestay", "Lakeside Heritage Home", "Backwater Palms Resort"]],
+  ["Kochi", "backwater2", ["Fort Lane Homestay", "Harbour House Hotel", "Marine Bay Hotel"]],
+  ["Thekkady", "hills", ["Spice Garden Homestay", "Periyar Grove Resort", "Cardamom Hills Resort"]],
+  ["Varkala", "beach", ["Cliff Edge Stays", "Red Cliff Resort", "Papanasam Beach Resort"]],
+  ["Agatti", "island", ["Lagoon Homestay", "Coral Beach Huts", "Turquoise Reef Resort"]],
+  ["Port Blair", "island2", ["Bay Side Inn", "Blue Jetty Hotel", "Palm Cove Resort"]],
+  ["Havelock", "island2", ["Palm Grove Huts", "White Sand Beach Resort", "Blue Lagoon Villas"]],
+  ["Neil", "island", ["Bharatpur Huts", "Kelp Bay Resort", "Coral Reef Villas"]],
+  ["Srinagar", "snow", ["Dal Gate Guest House", "Lake View Houseboat", "Chinar Garden Hotel"]],
+  ["Gulmarg", "snow", ["Meadow Guest House", "Pine Slope Hotel", "Snow Ridge Resort"]],
+  ["Pahalgam", "snow", ["Lidder Guest House", "River Bend Hotel", "Valley Mist Resort"]],
+  ["Shillong", "falls", ["Pine City Homestay", "Lake Garden Hotel", "Hill Crest Resort"]],
+  ["Cherrapunji", "falls", ["Root Bridge Homestay", "Seven Falls Resort", "Cloud Edge Resort"]],
+  ["Dawki", "falls", ["Umngot Camp", "River Clear Cottages", "Border Hills Resort"]],
+].forEach(([place, art, [b, s, p]], n) => {
+  const slug = (t) => t.toLowerCase().replace(/[^a-z]+/g, "");
+  const cabin = /houseboat/i.test(place);
+  GT.stays[place] = [
+    { id: slug(b), name: b, place, level: "Budget", art: cabin ? art : "cottage2", pool: "", rooms: [{ id: "standard", name: cabin ? "Standard cabin" : "Standard room", bed: "1 queen bed", rate: 900, art: "room1", bath: "bath1" }] },
+    { id: slug(s), name: s, place, level: "Standard", art: cabin ? art : n % 2 ? "resort" : "cottage", pool: cabin ? "" : "Shared pool", rooms: [
+      { id: "deluxe", name: cabin ? "Deluxe cabin" : "Deluxe room", bed: "1 king bed", rate: 1800, art: "bed3", bath: "bath2" },
+      { id: "view", name: cabin ? "Upper deck cabin" : "Room with a view", bed: "1 king bed", rate: 2400, art: "bed2", bath: "bath2" }] },
+    { id: slug(p), name: p, place, level: "Premium and Platinum", art: cabin ? art : "aerial", pool: cabin ? "" : "Shared pool", rooms: [
+      { id: "premium", name: cabin ? "Premium cabin" : "Premium room", bed: "1 king bed", rate: 3200, art: "bed1", bath: "bath3" },
+      { id: "suite", name: "Suite", bed: "1 king bed, sitting area", rate: 4600, art: "bed4", bath: "bath3" }] },
+  ];
+});
 
 /* Rooms: priced per room per night. Extra adults come from occupancy, not a checkbox. */
 GT.properties = [
@@ -175,7 +242,7 @@ GT.reviews = [
 ];
 
 GT.faqs = [
-  { q: "How much do I pay to book?", a: "You pay an advance today, shown on the page before you pay. The usual advance is 10% of the trip price; some trips need more and the page says so. The balance is due before the trip starts." },
+  { q: "How much do I pay to book?", a: "You pay an advance today, shown on the page before you pay. The percentage is set for each trip, so it can differ between packages. The balance is due before the trip starts." },
   { q: "What is the difference between a quote and a booking?", a: "A quote is our written price for your trip. It is valid until the date shown on it and reserves nothing. Your trip is booked only after you pay the advance and receive a voucher." },
   { q: "Can I change my dates after booking?", a: "Yes, send a change request from your booking page or on WhatsApp. We check availability and send you the new price before anything changes. Your booking stays as it is until you accept." },
   { q: "What if my payment is stuck on processing?", a: "Do not pay again. Open the payment status page from your email or your account. It checks with the bank and shows the result. If money left your account and the booking did not go through, it is refunded automatically." },
@@ -197,10 +264,13 @@ GT.quote = {
   id: "Q-2026-0412", token: "demo", forName: "Anjali Menon", created: "18 Dec 2026", validTill: "27 Dec 2026, 23:59 IST", expiredOn: "17 Dec 2026, 23:59 IST",
   title: "Wayanad Couple Escape · Standard, 3 days / 2 nights", dates: "9–11 Jan 2027", party: "2 adults",
   lines: [
-    ["Accommodation · 2 nights, Standard", 9800],
-    ["Tree house on night 2 (upgrade)", 2400],
+    ["Accommodation · 2 nights, Standard", 11800],
     ["Private car with driver, 3 days", 6200],
     ["Meals as listed", 2000],
+    ["Winter offer", -2000],
+    ["Night 2 upgrade · Canopy Tree House", 2400],
   ],
+  advance: 10, saving: 2000, balanceOn: "6 Jan 2027",
+  stays: [["Night 1 · Sat 9 Jan", "Banasura Hill Cottages, Kalpetta · Hill cottage"], ["Night 2 · Sun 10 Jan", "Canopy Tree House Retreat, Meppadi · Canopy Tree House"]],
   agent: "Nikhil from GoTripzee",
 };
