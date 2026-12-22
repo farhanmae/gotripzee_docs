@@ -28,7 +28,7 @@ The client's design review (21 Dec 2026, 12 pages) was applied to this demo only
 - **Cabs:** a bigger party moves to a vehicle that fits. The fare is per car.
 - **WhatsApp:** one menu for "Plan a trip" and "Existing booking". The numbers go in `GT.site.waTeams`; while they are empty, WhatsApp asks who to send to.
 - **Navigation:** Destinations menu and page, grouped phone menu, search tab follows the page, remembered Light/Dark switch (light by default).
-- **Home and cards:** one swipe row of packages, reviews after the trip options, amenity icons, stronger contrast, calmer buttons.
+- **Home and cards:** swipe rows of packages, rooms and cabs (destinations stay as tiles), reviews after the trip options, amenity icons, stronger contrast, calmer buttons.
 
 Stay names, offers and percentages are dummy data. Kept for later: PDF of the chosen plan, "Featured on", comparing two packages, a map per stop, full room-by-room photo tours and live hotel confirmation.
 

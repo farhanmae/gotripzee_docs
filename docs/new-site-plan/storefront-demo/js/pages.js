@@ -93,11 +93,11 @@
     </div></section>
     <section class="band sunk"><div class="wrap">
       <div class="section-head"><div><h2>Top rated rooms in Wayanad</h2><p class="muted">Priced per room per night for two adults.</p></div><a class="btn btn-outline btn-sm" href="#rooms">All rooms</a></div>
-      <div class="grid">${GT.properties.filter((p) => p.dest === "Wayanad").slice(0, 4).map(GT.roomCard).join("")}</div>
+      ${GT.slider("Rooms in Wayanad", GT.properties.filter((p) => p.dest === "Wayanad").sort((a, b) => b.rating - a.rating).slice(0, 8).map(GT.roomCard).join(""))}
     </div></section>
     <section class="band"><div class="wrap">
       <div class="section-head"><div><h2>Airport and outstation cabs</h2><p class="muted">Fares show what is included before you book.</p></div><a class="btn btn-outline btn-sm" href="#cabs">All cab routes</a></div>
-      <div class="grid">${GT.cabRoutes.slice(0, 3).map(GT.cabRouteCard).join("")}</div>
+      ${GT.slider("Cab routes", GT.cabRoutes.slice(0, 8).map(GT.cabRouteCard).join(""))}
     </div></section>
     <section class="band sunk" id="sec-reviews"><div class="wrap">
       <div class="section-head"><div><h2>What travellers say</h2><p class="muted">${GT.stars(4.7)} from 1,284 reviews · <span class="demo-note">sample reviews for the demo</span></p></div><a class="btn btn-outline btn-sm" href="#reviews">Read all reviews</a></div>
