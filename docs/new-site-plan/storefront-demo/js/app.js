@@ -3,23 +3,25 @@
  * State lives in GT.S; the demo keeps it in sessionStorage so a refresh keeps your place.
  */
 (function () {
-  const KEY = "gt-storefront-demo-v1";
+  const KEY = "gt-storefront-demo-v3";
+  const THEME = "gt-theme"; // kept in localStorage, so the choice is remembered on the next visit
+  const savedTheme = () => { try { return localStorage.getItem(THEME) === "dark" ? "dark" : "light"; } catch (_) { return "light"; } };
   const DEFAULTS = () => ({
-    brand: "yellow", advance: 10, slow: false, priceChange: false, outage: false, reduce: false, signedIn: false,
+    brand: "yellow", theme: savedTheme(), advance: 0, slow: false, priceChange: false, outage: false, reduce: false, signedIn: false,
     search: {
       active: "packages",
       packages: { place: "", date: "", adults: 2, children: 0 },
       rooms: { place: "", checkin: "2027-01-09", checkout: "2027-01-11", rooms: 1, adults: 2, children: 0 },
       cabs: { from: "", to: "", date: "2027-01-09", time: "10:30", trip: "oneway" },
     },
-    pf: { dest: [], dur: [], theme: [], sort: "pop" },
+    pf: { dest: [], dur: [], days: 0, theme: [], sort: "pop" },
     rf: { dest: "Wayanad", tier: [] },
-    pkg: { slug: "", tier: "standard", upgrade: "none", date: "2027-01-09", adults: 2, children: 0, day: 1, prev: null, change: null },
+    pkg: { slug: "", tier: "standard", stays: {}, date: "2027-01-09", adults: 2, children: 0, open: [1], stop: 1, prev: null, change: null, shared: 0 },
     room: { slug: "", checkin: "2027-01-09", checkout: "2027-01-11", rooms: 1, adults: 2, children: 0, roomId: "", rateId: "", prev: null, change: null },
-    cab: { route: "", trip: "airport", veh: "sedan", date: "2027-01-09", time: "10:30", days: 2, pax: 2, bags: 2, seq: 0, pending: false, shown: null, log: [] },
+    cab: { route: "", trip: "airport", veh: "sedan", date: "2027-01-09", time: "10:30", days: 2, pax: 2, bags: 2, auto: "", seq: 0, pending: false, shown: null, log: [] },
     cart: null, payChoice: "advance", outcome: "success", acceptNew: false, form: {}, formErr: null, holdUntil: 0, checks: 0,
     login: { mode: "otp", sent: false, phone: "", err: "" }, afterLogin: "",
-    freshQuoteSent: false, changeSent: false, callbackSent: false, planSent: false, planPrefill: "",
+    freshQuoteSent: false, changeSent: false, callbackSent: false, planSent: false, plan: { who: "", adults: 2, children: 0, days: "", where: "", when: "", budget: "" },
   });
 
   function load() {
@@ -28,6 +30,7 @@
     const base = DEFAULTS();
     if (!saved) return base;
     for (const k of Object.keys(base)) if (k in saved) base[k] = saved[k];
+    base.theme = savedTheme();
     base.cab.pending = false; base.cab.log = [];
     return base;
   }
@@ -47,18 +50,38 @@
   GT.toast = (msg) => { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200); };
 
   /* ---------- Router ---------- */
-  const EXACT = { "": "home", home: "home", "home-outage": "home", packages: "packages", rooms: "rooms", cabs: "cabs", checkout: "checkout", quote: "quote", "quote-expired": "quote", login: "login", contact: "contact", "plan-my-trip": "plan-my-trip", faqs: "faqs", about: "about", reviews: "reviews", "all-pages": "all-pages", account: "account", "account-bookings": "account-bookings", "account-profile": "account-profile" };
-  const PREFIX = ["package", "compare", "room", "cab", "status", "booking", "voucher", "destination"];
+  const EXACT = { "": "home", home: "home", "home-outage": "home", packages: "packages", rooms: "rooms", cabs: "cabs", checkout: "checkout", quote: "quote", "quote-expired": "quote", login: "login", contact: "contact", "plan-my-trip": "plan-my-trip", faqs: "faqs", about: "about", reviews: "reviews", "all-pages": "all-pages", destinations: "destinations", "get-quote": "get-quote", account: "account", "account-bookings": "account-bookings", "account-profile": "account-profile" };
+  const PREFIX = ["plan-my-trip", "package", "compare", "room", "cab", "status", "booking", "voucher", "destination"];
   function parse() {
-    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    let raw = location.hash.replace(/^#/, "");
+    try { raw = decodeURIComponent(raw); } catch (_) {}
+    const [h, query] = raw.split("?");
     if (h in EXACT) return { route: h || "home", page: EXACT[h], arg: h === "quote-expired" ? "expired" : "" };
-    for (const p of PREFIX) if (h.startsWith(p + "-")) return { route: h, page: p, arg: h.slice(p.length + 1) };
+    for (const p of PREFIX) if (h.startsWith(p + "-")) return { route: h, page: p, arg: h.slice(p.length + 1), query };
     return { route: "home", page: "home", arg: "" };
   }
 
+  /* A shared link fills in the trip once; after that the page keeps the guest's own changes. */
+  function openShared(p) {
+    if (p.page !== "package" || !p.query) return;
+    const got = GT.readTripLink(p.arg, p.query);
+    if (got) Object.assign(GT.S.pkg, got.sel, { prev: null, change: null, open: [1], stop: 1, shared: got.dropped ? 2 : 1 });
+    try { history.replaceState(null, "", "#" + p.route); } catch (_) {}
+  }
+
+  /* The search form follows the page the guest is on. */
+  const TAB_OF = { packages: "packages", package: "packages", compare: "packages", rooms: "rooms", room: "rooms", cabs: "cabs", cab: "cabs" };
+
   let holdTimer = null, current = "";
   function render(keepScroll) {
-    const { route, page, arg } = parse();
+    const here = parse(), { route, page, arg } = here;
+    openShared(here);
+    if (route !== current) {
+      if (TAB_OF[page]) GT.S.search.active = TAB_OF[page];
+      if (page !== "package" && page !== "checkout") GT.S.pkg.shared = 0;
+      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    }
+    GT.page = page;
     const y = window.scrollY;
     document.body.classList.remove("has-bar", "book-open");
     clearInterval(holdTimer);
@@ -84,6 +107,7 @@
     revealObs = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { const t = en.target; t.classList.add("in"); revealObs.unobserve(t); setTimeout(() => { t.classList.remove("reveal", "in"); t.style.transitionDelay = ""; }, 900); } }), { rootMargin: "0px 0px -6% 0px" });
     const fold = window.innerHeight;
     items.forEach((el) => {
+      if (el.closest(".track")) return; // cards in a swipe row stay visible
       if (el.getBoundingClientRect().top < fold) return; // already on screen: show at once
       const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
       el.classList.add("reveal");
@@ -95,10 +119,23 @@
 
   function afterRender(page) {
     reveal();
-    const g = document.getElementById("galm");
-    if (g) g.addEventListener("scroll", () => { const n = Math.round(g.scrollLeft / g.clientWidth) + 1; const c = document.getElementById("galc"); if (c) c.textContent = `${n} / ${g.children.length}`; }, { passive: true });
+    document.querySelectorAll(".track").forEach(slideState);
     if (page === "checkout") startHold();
   }
+
+  /* Arrows of a swipe row are off at either end. */
+  function slideState(tr) {
+    const box = tr.parentElement, max = tr.scrollWidth - tr.clientWidth;
+    box.classList.toggle("fits", max < 8);
+    box.querySelector('[data-slide="-1"]').disabled = tr.scrollLeft < 8;
+    box.querySelector('[data-slide="1"]').disabled = tr.scrollLeft > max - 8;
+  }
+  document.addEventListener("scroll", (ev) => {
+    const g = ev.target;
+    if (g.id === "galm") { const c = document.getElementById("galc"); if (c) c.textContent = `${Math.round(g.scrollLeft / g.clientWidth) + 1} / ${g.children.length}`; }
+    else if (g.classList && g.classList.contains("track")) slideState(g);
+  }, { passive: true, capture: true });
+  window.addEventListener("resize", () => document.querySelectorAll(".track").forEach(slideState), { passive: true });
 
   function startHold() {
     const S = GT.S;
@@ -151,7 +188,7 @@
       const r = GT.cabRoutes.find((x) => x.from.toLowerCase().startsWith(d.from.toLowerCase().slice(0, 5)) && x.to.toLowerCase().includes(d.to.toLowerCase().slice(0, 5)));
       if (!r) return searchErr(`We'll quote ${GT.esc(d.from)} to ${GT.esc(d.to)} on request. <a href="#contact">Ask for a fare</a>, or try Kochi Airport (COK) to Munnar.`);
       Object.assign(S.cab, { route: r.slug, trip: d.trip === "airport" && !r.airport ? "oneway" : d.trip, date: d.date || S.cab.date, time: d.time, shown: null });
-      S.cab.shown = { trip: S.cab.trip, veh: S.cab.veh };
+      S.cab.veh = GT.fitVehicle(S.cab.veh, S.cab); S.cab.shown = { trip: S.cab.trip, veh: S.cab.veh };
       go("cab-" + r.slug);
     }
   }
@@ -177,19 +214,19 @@
     return { amt, due: `Due today ${GT.money(before.advance)} → <b>${GT.money(after.advance)}</b>` };
   }
 
-  function setPkg(patch, describe) {
+  function setPkg(patch, describe, at = 0) {
     const s = GT.S.pkg, p = GT.pkgData(s.slug);
-    const before = GT.quotePackage(s), prev = { tier: s.tier, upgrade: s.upgrade };
+    const before = GT.quotePackage(s), prev = { tier: s.tier, stays: s.stays, date: s.date };
     Object.assign(s, patch);
-    if (GT.packageTiers[s.tier].experience) s.upgrade = "none";
     const after = GT.quotePackage(s);
     const t = diffText(before, after, `for ${GT.plural(after.travellers, "traveller")}`);
-    s.prev = prev;
-    s.change = `${describe(p, prev)} · <b>${t.amt}</b><br><span class="small">${t.due} · trip price <b>${GT.money(after.total)}</b></span>`;
+    s.prev = prev; s.changeAt = at; // 0 shows the note above the stays, a night number shows it under that night
+    s.change = `${describe(p, prev)}<br><b>${t.amt}</b> · trip price <b>${GT.money(after.total)}</b><br><span class="small">${t.due}</span>`;
     GT.refreshPackage();
     GT.announce(`${describe(p, prev).replace(/<[^>]+>/g, "")}. ${t.amt}. Due today ${GT.money(after.advance)}.`);
     save();
   }
+  GT.setPkg = setPkg;
 
   function setRoom(patch) {
     const h = GT.propData(GT.S.room.slug), st = GT.S.room;
@@ -238,11 +275,15 @@
     "rm-rooms": (d) => { const s = GT.S.room; s.rooms = clamp(s.rooms + d, 1, 5); s.adults = Math.max(s.adults, s.rooms); return "room"; },
     "rm-adults": (d) => { const s = GT.S.room; s.adults = clamp(s.adults + d, s.rooms, 15); return "room"; },
     "rm-children": (d) => { GT.S.room.children = clamp(GT.S.room.children + d, 0, 6); return "room"; },
+    "plan-adults": (d) => { GT.S.plan.adults = clamp(GT.S.plan.adults + d, 1, 12); return "plan"; },
+    "plan-children": (d) => { GT.S.plan.children = clamp(GT.S.plan.children + d, 0, 6); return "plan"; },
     "cab-pax": (d) => { GT.S.cab.pax = clamp(GT.S.cab.pax + d, 1, 12); return "cab"; },
-    "cab-bags": (d) => { GT.S.cab.bags = clamp(GT.S.cab.bags + d, 0, 10); return "cab"; },
+    "cab-bags": (d) => { GT.S.cab.bags = clamp(GT.S.cab.bags + d, 0, 8); return "cab"; },
   };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+  const smooth = () => (GT.S.reduce || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  function closeDests() { const m = document.getElementById("dest-menu"); if (!m || m.hidden) return false; m.hidden = true; document.querySelector('[data-act="dests"]').setAttribute("aria-expanded", "false"); return true; }
   function go(h) { if (location.hash === "#" + h) render(); else location.hash = h; }
 
   /* ---------- Click handling ---------- */
@@ -251,6 +292,7 @@
     const t = ev.target.closest("button, a, [data-pick]");
     if (!ev.target.closest(".suggest, [role=combobox]")) hideSuggest();
     if (!ev.target.closest("#sf-travpop, #sf-trav")) { const p = document.getElementById("sf-travpop"); if (p && !p.hidden) { p.hidden = true; rerenderSearch(); } }
+    if (!ev.target.closest(".nav-drop")) closeDests();
     if (!t) return;
     const ds = t.dataset;
 
@@ -265,25 +307,51 @@
       if (what === "search") { readSearch(); const f = document.getElementById("searchbox"); const compact = !f.querySelector(".popular"); f.outerHTML = GT.searchBox(compact); document.getElementById("sf-travpop").hidden = false; document.getElementById("sf-trav").setAttribute("aria-expanded", "true"); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); (b && !b.disabled ? b : document.querySelector(`[data-stepper="${id}"] output`)).focus(); }
       if (what === "pkg") { const s = S.pkg; s.change = null; GT.refreshPackage(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && (b.disabled ? null : b.focus()); GT.announce(`${GT.party(s.adults, s.children)}. Trip price ${GT.money(GT.quotePackage(s).total)}.`); }
       if (what === "room") { S.room.change = null; GT.refreshRoom(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
-      if (what === "cab") { GT.refreshCab(); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
+      if (what === "plan") { GT.planRedraw(); document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`)?.focus(); }
+      if (what === "cab") {
+        // A bigger party moves to a vehicle that fits, and back to the guest's own choice when it fits again.
+        const c = S.cab, own = c.auto || c.veh, fit = GT.fitVehicle(own, c);
+        c.auto = fit === own ? "" : own;
+        if (fit !== c.veh) { c.veh = fit; requestCab(false); } else GT.refreshCab();
+        GT.announce(`${GT.plural(c.pax, "traveller")}, ${GT.plural(c.bags, "bag")}${c.auto ? `. Changed to ${GT.vehicles.find((v) => v.id === fit).name}` : ""}`); const b = document.querySelector(`[data-stepper="${id}"] [data-d="${ds.d}"]`); b && b.focus(); }
       save(); return;
     }
 
     // Package
-    if (ds.act === "pick-tier") { S.pkg.slug = parse().arg; S.pkg.tier = ds.tier; S.pkg.upgrade = "none"; S.pkg.change = null; go("package-" + parse().arg); return; }
-    if (ds.tier) { if (ds.tier === S.pkg.tier) return; const nt = ds.tier; setPkg({ tier: nt }, (p, prev) => `${GT.packageTiers[prev.tier].name} → <b>${GT.packageTiers[nt].name}</b>`); document.querySelector(`[data-tier="${nt}"]`)?.focus(); return; }
-    if (ds.upgrade) {
-      if (t.getAttribute("aria-disabled") === "true" || ds.upgrade === S.pkg.upgrade) return;
-      const nu = ds.upgrade;
-      setPkg({ upgrade: nu }, (p, prev) => { const a = p.upgrades.find((u) => u.id === prev.upgrade), b = p.upgrades.find((u) => u.id === nu); return `Night 2: ${a.stay.split(" · ")[1]} → <b>${b.stay.split(" · ")[1]}</b>`; });
-      document.querySelector(`[data-upgrade="${nu}"]`)?.focus(); return;
+    if (ds.act === "pick-tier") { S.pkg.slug = parse().arg; S.pkg.tier = ds.tier; S.pkg.stays = {}; S.pkg.prev = null; S.pkg.change = null; go("package-" + parse().arg); return; }
+    if (ds.tier) { if (ds.tier === S.pkg.tier) return; const nt = ds.tier; const own = Object.keys(S.pkg.stays).length; setPkg({ tier: nt, stays: {} }, (p, prev) => `${GT.packageTiers[prev.tier].name} → <b>${GT.packageTiers[nt].name}</b>${own ? ". The stays you changed are back to the planned ones for this tier" : ""}`); document.querySelector(`[data-tier="${nt}"]`)?.focus({ preventScroll: true }); return; }
+    if (ds.act === "pkg-undo") { const prev = S.pkg.prev; if (!prev) return; Object.assign(S.pkg, prev); S.pkg.prev = null; S.pkg.change = null; GT.refreshPackage(); GT.announce(`Restored. Trip price ${GT.money(GT.quotePackage(S.pkg).total)}.`); const back = S.pkg.changeAt ? document.querySelector(`[data-o="stay"][data-night="${S.pkg.changeAt}"]`) : document.querySelector(`[data-tier="${S.pkg.tier}"]`); back?.focus({ preventScroll: true }); save(); return; }
+    if (ds.day) {
+      const d = Number(ds.day), on = S.pkg.open.includes(d), stops = GT.stopsFor(GT.pkgData(S.pkg.slug));
+      S.pkg.open = on ? S.pkg.open.filter((x) => x !== d) : S.pkg.open.concat(d);
+      if (!on) S.pkg.stop = Math.max(stops.findIndex((x) => x[3] && x[2].includes(d)), stops.findIndex((x) => x[2].includes(d)));
+      GT.refreshDays(); document.querySelector(`[data-day="${d}"]`)?.focus({ preventScroll: true }); save(); return;
     }
-    if (ds.act === "pkg-undo") { const prev = S.pkg.prev; if (!prev) return; Object.assign(S.pkg, prev); S.pkg.prev = null; S.pkg.change = null; GT.refreshPackage(); GT.announce(`Restored. Trip price ${GT.money(GT.quotePackage(S.pkg).total)}.`); document.querySelector(`[data-tier="${S.pkg.tier}"]`)?.focus(); save(); return; }
-    if (ds.day) { const d = Number(ds.day); S.pkg.day = S.pkg.day === d ? 0 : d; GT.refreshDays(); document.querySelector(`[data-day="${d}"]`)?.focus(); save(); return; }
+    if (ds.stop) {
+      const k = Number(ds.stop), days = GT.stopsFor(GT.pkgData(S.pkg.slug))[k][2];
+      S.pkg.stop = k; S.pkg.open = days.slice();
+      const left = document.querySelector(".routemap").scrollLeft;
+      GT.refreshDays();
+      const sec = document.getElementById("sec-itinerary");
+      sec.classList.remove("reveal", "in"); sec.style.transitionDelay = ""; // its entrance movement would throw the scroll off
+      const map = document.querySelector(".routemap"), b = map.querySelector(`[data-stop="${k}"]`);
+      map.scrollLeft = left; b.focus({ preventScroll: true });
+      map.scrollTo({ left: b.offsetLeft - map.offsetLeft - (map.clientWidth - b.offsetWidth) / 2, behavior: smooth() });
+      document.getElementById("day-" + days[0])?.scrollIntoView({ block: "start", behavior: smooth() });
+      GT.announce(`Opened ${days.length > 1 ? `days ${days[0]} to ${days[days.length - 1]}` : `day ${days[0]}`}`); save(); return;
+    }
     if (ds.act === "pkg-book") { S.cart = GT.cartFromPackage(); S.holdUntil = 0; S.acceptNew = false; go("checkout"); return; }
-    if (ds.act === "pkg-quote") { const p = GT.pkgData(S.pkg.slug); S.planPrefill = `${p.dest} · ${p.name}, ${GT.packageTiers[S.pkg.tier].name}`; S.planSent = false; save(); return; }
-    if (ds.jump) { ev.preventDefault(); const sec = document.getElementById("sec-" + ds.jump); sec && sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || S.reduce ? "auto" : "smooth" }); document.querySelectorAll("[data-jump]").forEach((a) => a.classList.toggle("on", a === t)); return; }
-    if (ds.gal) { const g = document.getElementById("galm"); g.scrollBy({ left: Number(ds.gal) * g.clientWidth, behavior: S.reduce ? "auto" : "smooth" }); return; }
+    if (ds.act === "pkg-quote") { S.planSent = false; save(); return; }
+    if (ds.plan) { const to = GT.planPick(ds.plan, ds.v); if (to === "stay") { render(true); document.getElementById("plan-count")?.scrollIntoView({ block: "center", behavior: smooth() }); document.querySelector(`[data-plan="who"][data-v="${ds.v}"]`)?.focus({ preventScroll: true }); } else go(to); return; }
+    if (ds.act === "plan-next") { go(GT.planNext(ds.step)); return; }
+    if (ds.act === "plan-reset") { S.plan = DEFAULTS().plan; go("plan-my-trip"); return; }
+    if (t.closest("[data-plan-trip]")) { GT.planOpen(t.closest("[data-plan-trip]").dataset.planTrip); save(); return; }
+    if (t.matches('a[href="#plan-my-trip"]') && S.planSent) { S.planSent = false; save(); if (parse().page === "plan-my-trip") render(); return; }
+    if (ds.jump) { ev.preventDefault(); const sec = document.getElementById("sec-" + ds.jump); sec && sec.scrollIntoView({ behavior: smooth() }); document.querySelectorAll("[data-jump]").forEach((a) => a.classList.toggle("on", a === t)); return; }
+    if (ds.gal) { const g = document.getElementById("galm"); g.scrollBy({ left: Number(ds.gal) * g.clientWidth, behavior: smooth() }); return; }
+    if (ds.slide) { const tr = t.parentElement.querySelector(".track"), card = tr.firstElementChild.offsetWidth + 16; tr.scrollBy({ left: Number(ds.slide) * Math.max(card, Math.floor(tr.clientWidth / card) * card), behavior: smooth() }); return; }
+    if (ds.themeSet) { S.theme = ds.themeSet; try { localStorage.setItem(THEME, S.theme); } catch (_) {} const drawer = document.getElementById("drawer").classList.contains("open"), foot = !!t.closest(".footer"); render(true); if (drawer) document.querySelector('[data-act="menu"]').click(); document.querySelector(`${drawer ? ".drawer" : foot ? ".footer" : ".header"} [data-theme-set${drawer || foot ? `="${S.theme}"` : ""}]`)?.focus({ preventScroll: true }); GT.announce(`${S.theme === "dark" ? "Dark" : "Light"} view`); return; }
+    if (ds.act === "dests") { const m = document.getElementById("dest-menu"); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); return; }
 
     // Rooms
     if (ds.room && ds.rate) { if (t.getAttribute("aria-disabled") === "true") return; if (ds.room === S.room.roomId && ds.rate === S.room.rateId) return; setRoom({ roomId: ds.room, rateId: ds.rate }); document.querySelector(`[data-room="${ds.room}"][data-rate="${ds.rate}"]`)?.focus(); return; }
@@ -297,7 +365,7 @@
 
     // Cabs
     if (ds.trip) { if (ds.trip === S.cab.trip) return; S.cab.trip = ds.trip; requestCab(true); return; }
-    if (ds.veh) { if (t.getAttribute("aria-disabled") === "true" || ds.veh === S.cab.veh) return; S.cab.veh = ds.veh; requestCab(false); document.querySelector(`[data-veh="${ds.veh}"]`)?.focus(); return; }
+    if (ds.veh) { if (t.getAttribute("aria-disabled") === "true" || ds.veh === S.cab.veh) return; S.cab.veh = ds.veh; S.cab.auto = ""; requestCab(false); document.querySelector(`[data-veh="${ds.veh}"]`)?.focus(); return; }
     if (ds.act === "cab-book") {
       const c = S.cab, r = GT.cabRoutes.find((x) => x.slug === c.route), v = GT.vehicles.find((x) => x.id === c.shown.veh);
       if (v.seats < c.pax || v.bags < c.bags) { GT.toast(`The ${v.name} doesn't fit ${GT.plural(c.pax, "traveller")} and ${GT.plural(c.bags, "bag")}. Choose a larger vehicle.`); return; }
@@ -325,8 +393,8 @@
 
     // Quote
     if (ds.act === "accept-quote") {
-      const Q = GT.quote, total = Q.lines.reduce((s, l) => s + l[1], 0), adv = Math.round((total * S.advance) / 100);
-      S.cart = { kind: "quote", back: "#quote", title: Q.title, sub: `${Q.dates} · ${Q.party} · quote ${Q.id}`, q: { kind: "quote", lines: Q.lines, total, advancePct: S.advance, advance: adv, balance: total - adv, scope: "Price as quoted · taxes included" }, art: "hills", unpaid: ["Edakkal Caves and Soochipara entry tickets"] };
+      const Q = GT.quote, total = Q.lines.reduce((s, l) => s + l[1], 0), pct = GT.advanceOf("quote", Q), adv = Math.round((total * pct) / 100);
+      S.cart = { kind: "quote", back: "#quote", title: Q.title, sub: `${Q.dates} · ${Q.party} · quote ${Q.id}`, q: { kind: "quote", lines: Q.lines, total, save: Q.saving, advancePct: pct, advance: adv, balance: total - adv, balanceOn: Q.balanceOn, balanceText: `Balance by ${Q.balanceOn}`, scope: "Price as quoted · taxes included" }, stays: Q.stays.map(([n, t]) => { const [h, r] = t.split(" · "); return [n.split(" · ")[0], r, h]; }), art: "hills", unpaid: ["Edakkal Caves and Soochipara entry tickets"] };
       S.holdUntil = 0; S.acceptNew = false; go("checkout"); return;
     }
     if (ds.act === "fresh-quote") { S.freshQuoteSent = true; render(true); return; }
@@ -344,7 +412,11 @@
     if (ds.act === "retry") { if (S.outage) GT.toast("Still can't reach the server. Turn off “API outage” in the Demo panel."); else go("home"); return; }
 
     // Listings
-    if (ds.act === "clear-filters") { S.pf = { dest: [], dur: [], theme: [], sort: S.pf.sort }; S.rf.tier = []; render(true); return; }
+    if (ds.act === "clear-filters") { S.pf = { dest: [], dur: [], days: 0, theme: [], sort: S.pf.sort }; S.rf.tier = []; render(true); return; }
+    if (ds.days !== undefined) {
+      S.pf.dur = []; S.pf.days = ds.days === "more" ? "more" : ds.days === "reset" ? 0 : Number(ds.days) || 0;
+      render(true); document.querySelector(`[data-days="${ds.days === "reset" ? "" : ds.days}"]`)?.focus({ preventScroll: true }); return;
+    }
     if (ds.act === "open-filters") { document.getElementById("fsheet").classList.add("open"); document.querySelector("#fsheet input")?.focus(); return; }
     if (ds.act === "close-filters") { document.getElementById("fsheet").classList.remove("open"); return; }
 
@@ -372,15 +444,17 @@
 
   document.addEventListener("change", (ev) => {
     const el = ev.target, S = GT.S;
-    if (el.dataset.filter) { const arr = S.pf[el.dataset.filter]; const i = arr.indexOf(el.value); i >= 0 ? arr.splice(i, 1) : arr.push(el.value); const open = document.getElementById("fsheet")?.classList.contains("open"); render(true); if (open) document.getElementById("fsheet").classList.add("open"); return; }
+    if (el.dataset.filter) { const arr = S.pf[el.dataset.filter]; const i = arr.indexOf(el.value); i >= 0 ? arr.splice(i, 1) : arr.push(el.value); if (el.dataset.filter === "dur") S.pf.days = 0; const open = document.getElementById("fsheet")?.classList.contains("open"); render(true); if (open) document.getElementById("fsheet").classList.add("open"); return; }
     if (el.dataset.rfilter) { const arr = S.rf.tier; const i = arr.indexOf(el.value); i >= 0 ? arr.splice(i, 1) : arr.push(el.value); const open = document.getElementById("fsheet")?.classList.contains("open"); render(true); if (open) document.getElementById("fsheet").classList.add("open"); return; }
     if (el.dataset.act === "sort") { S.pf.sort = el.value; render(true); return; }
     if (el.id === "sf-in" || el.id === "sf-out" || el.id === "sf-date" || el.id === "sf-cdate" || el.id === "sf-trip") { readSearch(); if (el.id === "sf-in") rerenderSearch("#sf-out"); save(); return; }
     if (el.id === "pkg-date") {
-      const s = S.pkg; s.date = el.value || s.date;
-      const p = GT.pkgData(s.slug), up = p.upgrades.find((u) => u.id === s.upgrade);
-      if (up && (up.unavailableOn || []).includes(s.date)) { setPkg({ upgrade: "none" }, () => `${up.name} isn't available on ${GT.fmtDate(s.date)}, so night 2 is back to the planned stay`); }
-      else { s.change = null; GT.refreshPackage(); }
+      const s = S.pkg, date = el.value >= GT.site.today ? el.value : s.date, p = GT.pkgData(s.slug);
+      const lost = GT.nights(p, Object.assign({}, s, { date })).filter((x) => x.changed && !GT.stayFree(x, x.stay));
+      if (lost.length) {
+        const stays = Object.assign({}, s.stays); lost.forEach((x) => delete stays[x.n]);
+        setPkg({ date, stays }, () => `${lost.map((x) => `${x.stay.room.name} isn't available on ${GT.fmtDate(x.date)}, so night ${x.n} is back to the planned stay`).join(". ")}`);
+      } else { s.date = date; s.change = null; s.prev = null; GT.refreshPackage(); }
       save(); return;
     }
     if (el.id === "rm-in" || el.id === "rm-out") { const st = S.room; if (el.id === "rm-in") { st.checkin = el.value; if (st.checkout <= st.checkin) st.checkout = GT.addDays(st.checkin, 1); } else st.checkout = el.value > st.checkin ? el.value : GT.addDays(st.checkin, 1); st.change = null; GT.refreshRoom(); save(); return; }
@@ -394,6 +468,7 @@
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
       document.body.classList.remove("book-open");
+      if (closeDests()) document.querySelector('[data-act="dests"]').focus();
       hideSuggest();
       document.getElementById("fsheet")?.classList.remove("open");
       const d = document.getElementById("drawer"); if (d && d.classList.contains("open")) { d.classList.remove("open"); document.querySelector('[data-act="menu"]')?.focus(); }
@@ -421,18 +496,20 @@
     if (key === "advance") S.advance = Number(v);
     if (["slow", "priceChange", "outage", "reduce", "signedIn"].includes(key)) S[key] = !!v;
     if (key === "reset") { const brand = S.brand; GT.S = DEFAULTS(); GT.S.brand = brand; }
-    if (key === "advance" && GT.S.cart) { const c = GT.S.cart; c.q = Object.assign({}, c.q, { advancePct: GT.S.advance, advance: Math.round((c.q.total * GT.S.advance) / 100) }); c.q.balance = c.q.total - c.q.advance; }
+    if (key === "advance" && GT.S.cart && GT.S.cart.kind === "package") GT.S.cart = GT.cartFromPackage();
+    else if (key === "advance" && GT.S.cart) { const c = GT.S.cart; c.q = Object.assign({}, c.q, { advancePct: GT.advanceOf(c.kind), advance: Math.round((c.q.total * GT.advanceOf(c.kind)) / 100) }); c.q.balance = c.q.total - c.q.advance; }
     render(true);
     if (key !== "reset") document.querySelector(`#demo-panel [data-demo="${key}"][data-v="${v}"], #demo-panel [data-demo-toggle="${key}"]`)?.focus();
   }
   function syncDemo() {
     const S = GT.S, root = document.documentElement;
     root.dataset.brand = S.brand;
+    root.dataset.theme = S.theme;
     root.classList.toggle("reduce-motion", S.reduce);
     const p = document.getElementById("demo-panel");
     p.innerHTML = `<h3>Demo controls <button class="btn btn-ghost btn-sm" data-act="demo-close" aria-label="Close demo controls" style="min-height:28px">${GT.i("x")}</button></h3>
-      <div class="grp"><b>Brand colour</b><div class="seg">${[["yellow", "Current yellow"], ["teal", "Backwater teal"]].map(([k, l]) => `<button data-demo="brand" data-v="${k}" aria-pressed="${S.brand === k}">${l}</button>`).join("")}</div><span class="tiny muted">Teal is an opt-in preview until the owner decides.</span></div>
-      <div class="grp"><b>Advance percentage</b><div class="seg">${[10, 15, 20, 25].map((n) => `<button data-demo="advance" data-v="${n}" aria-pressed="${S.advance === n}">${n}%</button>`).join("")}</div><span class="tiny muted">Copy and amounts must follow the configured value.</span></div>
+      <div class="grp"><b>Brand colour</b><div class="seg">${[["yellow", "Current yellow"], ["teal", "Backwater teal"]].map(([k, l]) => `<button data-demo="brand" data-v="${k}" aria-pressed="${S.brand === k}">${l}</button>`).join("")}</div><span class="tiny muted">Both stay for now; the client confirms the colour later.</span></div>
+      <div class="grp"><b>Advance percentage</b><div class="seg">${[0, 10, 15, 20, 25].map((n) => `<button data-demo="advance" data-v="${n}" aria-pressed="${S.advance === n}">${n ? n + "%" : "As set"}</button>`).join("")}</div><span class="tiny muted">“As set” uses each package's own value. A number tries that value everywhere.</span></div>
       <div class="grp"><b>Simulate</b>
         <label class="toggle">Slow, out-of-order cab quotes<input type="checkbox" data-demo-toggle="slow" ${S.slow ? "checked" : ""}></label>
         <label class="toggle">Price changes at payment<input type="checkbox" data-demo-toggle="priceChange" ${S.priceChange ? "checked" : ""}></label>
